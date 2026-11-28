@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'fs';
 import path from 'path';
 import { SUB_CACHE_DIR } from '../src/config/constants.js';
-import { streamSubtitlesLive, isTruncatedRead } from '../src/services/subtitlesService.js';
+import { streamSubtitlesLive, isTruncatedRead, skipAlreadyEmitted } from '../src/services/subtitlesService.js';
 
 describe('Subtitles Service & Stream Routing', () => {
   const dummyHash = 'test_hash_subtitle_' + Date.now();
@@ -102,5 +102,28 @@ describe('isTruncatedRead (flux coupé avant la fin)', () => {
   it('durée inconnue : on fait confiance au code de sortie', () => {
     assert.equal(isTruncatedRead(297, null), false);
     assert.equal(isTruncatedRead(297, undefined), false);
+  });
+});
+
+describe('skipAlreadyEmitted (relance après blocage)', () => {
+  it('saute exactement les octets déjà envoyés, même répartis sur plusieurs morceaux', () => {
+    const full = Buffer.from('[Script Info]\nDialogue: A\nDialogue: B\n');
+    const already = 20;
+    let toSkip = already;
+    let out = '';
+    for (const part of [full.subarray(0, 8), full.subarray(8, 25), full.subarray(25)]) {
+      const r = skipAlreadyEmitted(part, toSkip);
+      toSkip = r.toSkip;
+      out += r.rest.toString();
+    }
+    assert.equal(toSkip, 0);
+    assert.equal(out, full.subarray(already).toString());
+  });
+
+  it('ne touche à rien sans octets à sauter', () => {
+    const chunk = Buffer.from('abc');
+    const r = skipAlreadyEmitted(chunk, 0);
+    assert.equal(r.rest.toString(), 'abc');
+    assert.equal(r.toSkip, 0);
   });
 });

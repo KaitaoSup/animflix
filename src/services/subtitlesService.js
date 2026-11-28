@@ -262,9 +262,23 @@ export function isTruncatedRead(readSeconds, durationSeconds) {
   return readSeconds < durationSeconds - Math.max(20, durationSeconds * 0.02);
 }
 
+/**
+ * Retire d'un morceau de sortie FFmpeg les octets déjà envoyés lors d'une tentative précédente.
+ * La sortie ASS est déterministe pour une même entrée : une relance reproduit exactement les mêmes octets.
+ * Renvoie le reste à transmettre (éventuellement vide) et le nombre d'octets encore à sauter.
+ */
+export function skipAlreadyEmitted(chunk, toSkip) {
+  if (toSkip <= 0) return { rest: chunk, toSkip: 0 };
+  if (chunk.length <= toSkip) return { rest: chunk.subarray(chunk.length), toSkip: toSkip - chunk.length };
+  return { rest: chunk.subarray(toSkip), toSkip: 0 };
+}
+
 // --- EXTRACTIONS FFMPEG EN COURS (une seule par piste, partagée entre clients) ---
 const activeSubExtractions = new Map(); // key: cacheKey -> extraction
-const SUB_EXTRACTION_IDLE_TIMEOUT_MS = 120000;
+// Sans progression réelle de lecture pendant ce délai, FFmpeg est considéré bloqué et relancé.
+// (Les lignes -progress continuent d'arriver même quand la lecture HTTP est bloquée : seule out_time_us compte.)
+const SUB_EXTRACTION_STALL_TIMEOUT_MS = 45000;
+const SUB_EXTRACTION_MAX_ATTEMPTS = 4;
 
 async function startSubExtraction({ magnet, parsedFileIndex, parsedSubIndex, cacheKey, assFile }) {
   // Réserver la clé immédiatement (une seule extraction FFmpeg par piste)
@@ -281,7 +295,8 @@ async function startSubExtraction({ magnet, parsedFileIndex, parsedSubIndex, cac
     '-progress', 'pipe:2',
     '-probesize', '1000000',
     '-analyzeduration', '1000000',
-    '-fflags', '+nobuffer',
+    // Pas de '-fflags +nobuffer' : sur certains MKV il retient tous les paquets de sous-titres
+    // jusqu'à la fin du fichier (0 réplique envoyée en direct alors que la lecture avance)
     '-i', torrUrl,
     '-vn', '-an',
     '-map', `0:s:${parsedSubIndex}`,
@@ -300,13 +315,13 @@ async function startSubExtraction({ magnet, parsedFileIndex, parsedSubIndex, cac
   // ce qui permet de détecter un flux coupé en route (FFmpeg sort alors en code 0 avec des sous-titres tronqués)
   ffmpegArgs.push('-map', '0:a:0?', '-map', '0:v:0?', '-c', 'copy', '-f', 'null', '-');
 
-  const ffmpeg = spawn('ffmpeg', ffmpegArgs);
   const assFileOut = fs.createWriteStream(tmpAssFile);
   assFileOut.on('error', () => {});
 
-  let ffmpegClosed = false;
+  let emittedBytes = 0; // octets déjà transmis (toutes tentatives confondues)
   let fileOutFinished = false;
   let successCode = false;
+  let ffmpegClosed = false;
 
   function finish() {
     if (extraction.done) return;
@@ -327,65 +342,96 @@ async function startSubExtraction({ magnet, parsedFileIndex, parsedSubIndex, cac
     }
   }
 
-  // Délai d'inactivité : FFmpeg n'est tué que si la lecture du torrent n'avance plus (pas de durée totale fixe)
-  let idleTimer = null;
-  const resetIdle = () => {
-    clearTimeout(idleTimer);
-    idleTimer = setTimeout(() => {
-      console.warn(`⚠️ Extraction sous-titres bloquée (${cacheKey}), arrêt de FFmpeg`);
-      try { ffmpeg.kill('SIGKILL'); } catch (e) {}
-    }, SUB_EXTRACTION_IDLE_TIMEOUT_MS);
-  };
-  resetIdle();
-
-  let readSeconds = 0;
-  let stderrTail = '';
-  ffmpeg.stderr.on('data', (chunk) => {
-    resetIdle();
-    stderrTail += chunk.toString();
-    const lines = stderrTail.split('\n');
-    stderrTail = lines.pop();
-    for (const line of lines) {
-      const m = /^out_time_us=(\d+)/.exec(line);
-      if (m) readSeconds = Math.max(readSeconds, Number(m[1]) / 1e6);
-    }
-  });
-  ffmpeg.stdout.on('data', (chunk) => {
-    resetIdle();
-    extraction.chunks.push(chunk);
-    assFileOut.write(chunk);
-    for (const client of extraction.clients) client.write(chunk);
-  });
-
   assFileOut.on('finish', () => {
     fileOutFinished = true;
     tryPromoteCache();
   });
 
-  ffmpeg.on('error', (err) => {
-    console.error(`❌ FFmpeg sous-titres introuvable ou en erreur : ${err.message}`);
-    logServerError('ffmpeg', `Extraction des sous-titres : ${err.message}`);
-  });
-
-  ffmpeg.on('close', (code) => {
-    clearTimeout(idleTimer);
+  function endExtraction(ok) {
     ffmpegClosed = true;
-    successCode = code === 0;
-    if (successCode && isTruncatedRead(readSeconds, getCachedStreamInfo(magnet, parsedFileIndex)?.duration)) {
-      successCode = false;
-      const msg = `Extraction des sous-titres incomplète (${cacheKey}) : flux lu jusqu'à ${Math.round(readSeconds)} s, non mis en cache`;
-      console.warn(`⚠️ ${msg}`);
-      logServerError('ffmpeg', msg);
-    }
+    successCode = ok;
     assFileOut.end();
-    if (!successCode) {
+    if (!ok) {
       assFileOut.on('close', () => {
         try { if (fs.existsSync(tmpAssFile)) fs.unlinkSync(tmpAssFile); } catch (e) {}
       });
     }
     finish();
-  });
+  }
 
+  function runAttempt(attempt) {
+    const ffmpeg = spawn('ffmpeg', ffmpegArgs);
+    let toSkip = emittedBytes;
+    let stalled = false;
+
+    // Délai d'inactivité : remis à zéro uniquement quand la lecture avance vraiment
+    let idleTimer = null;
+    const resetIdle = () => {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        stalled = true;
+        console.warn(`⚠️ Extraction sous-titres bloquée (${cacheKey}, tentative ${attempt}/${SUB_EXTRACTION_MAX_ATTEMPTS}), arrêt de FFmpeg`);
+        try { ffmpeg.kill('SIGKILL'); } catch (e) {}
+      }, SUB_EXTRACTION_STALL_TIMEOUT_MS);
+    };
+    resetIdle();
+
+    let readSeconds = 0;
+    let stderrTail = '';
+    ffmpeg.stderr.on('data', (chunk) => {
+      stderrTail += chunk.toString();
+      const lines = stderrTail.split('\n');
+      stderrTail = lines.pop();
+      for (const line of lines) {
+        const m = /^out_time_us=(\d+)/.exec(line);
+        if (!m) continue;
+        const t = Number(m[1]) / 1e6;
+        if (t > readSeconds) {
+          readSeconds = t;
+          resetIdle();
+        }
+      }
+    });
+    ffmpeg.stdout.on('data', (raw) => {
+      resetIdle();
+      const skipped = skipAlreadyEmitted(raw, toSkip);
+      toSkip = skipped.toSkip;
+      const chunk = skipped.rest;
+      if (chunk.length === 0) return;
+      emittedBytes += chunk.length;
+      extraction.chunks.push(chunk);
+      assFileOut.write(chunk);
+      for (const client of extraction.clients) client.write(chunk);
+    });
+
+    ffmpeg.on('error', (err) => {
+      console.error(`❌ FFmpeg sous-titres introuvable ou en erreur : ${err.message}`);
+      logServerError('ffmpeg', `Extraction des sous-titres : ${err.message}`);
+    });
+
+    ffmpeg.on('close', (code) => {
+      clearTimeout(idleTimer);
+      // Flux bloqué (ex. connexion ouverte pendant que TorrServer recréait le cache du torrent) :
+      // relance transparente, les clients reçoivent la suite sans doublons
+      if (stalled && attempt < SUB_EXTRACTION_MAX_ATTEMPTS) {
+        console.log(`🔁 Relance de l'extraction des sous-titres (${cacheKey}), reprise après ${emittedBytes} octets`);
+        runAttempt(attempt + 1);
+        return;
+      }
+      let ok = code === 0;
+      if (ok && isTruncatedRead(readSeconds, getCachedStreamInfo(magnet, parsedFileIndex)?.duration)) {
+        ok = false;
+        const msg = `Extraction des sous-titres incomplète (${cacheKey}) : flux lu jusqu'à ${Math.round(readSeconds)} s, non mis en cache`;
+        console.warn(`⚠️ ${msg}`);
+        logServerError('ffmpeg', msg);
+      } else if (stalled) {
+        logServerError('ffmpeg', `Extraction des sous-titres abandonnée (${cacheKey}) : flux bloqué après ${attempt} tentatives`);
+      }
+      endExtraction(ok);
+    });
+  }
+
+  runAttempt(1);
   return extraction;
 }
 
