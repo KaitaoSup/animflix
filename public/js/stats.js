@@ -89,6 +89,22 @@ let watchStatsLastTickAt = 0;
 let watchStatsLastFlushAt = 0;
 const watchStatsCountedEpisodes = new Set();
 
+// Contenu 18+ : même règle que le reste de l'appli (drapeau AniList ou genre Hentai)
+function isAdultStatsMedia(m) {
+    return !!m && (m.isAdult === true || (Array.isArray(m.genres) && m.genres.includes('Hentai')));
+}
+
+function statsShowAdult() {
+    return typeof getShowNsfwPreference === 'function' ? getShowNsfwPreference() : true;
+}
+
+// Filtre 18+ actif : les animes adultes disparaissent entièrement des stats (temps, jours, séries, genres)
+function filterAdultWatchStats(entries, showAdult = statsShowAdult()) {
+    if (showAdult) return entries;
+    const adultKeys = new Set(entries.filter(isAdultStatsMedia).map(e => e.animeKey));
+    return entries.filter(e => !adultKeys.has(e.animeKey));
+}
+
 function normalizeStatsName(name) {
     return String(name || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 80);
 }
@@ -118,7 +134,8 @@ function currentWatchIdentity() {
         mediaId,
         title: (mediaMatches && (media.title?.english || media.title?.userPreferred || media.title?.romaji)) || name || 'Anime',
         cover: (mediaMatches && (media.coverImage?.large || media.coverImage?.medium)) || item?.poster || null,
-        genres: mediaMatches && Array.isArray(media.genres) ? media.genres.slice(0, 8) : []
+        genres: mediaMatches && Array.isArray(media.genres) ? media.genres.slice(0, 8) : [],
+        isAdult: mediaMatches ? isAdultStatsMedia(media) : null
     };
 }
 
@@ -176,6 +193,7 @@ function flushWatchStats() {
     entry.title = identity.title || entry.title;
     entry.cover = identity.cover || entry.cover || null;
     if (identity.genres.length) entry.genres = identity.genres;
+    if (typeof identity.isAdult === 'boolean') entry.isAdult = identity.isAdult;
     entry.seconds = Math.round((entry.seconds || 0) + pending.seconds);
     entry.episodes = (entry.episodes || 0) + pending.episodes;
     entry.updatedAt = Date.now();
@@ -345,7 +363,7 @@ function renderStatsBarRow({ label, value, ratio, onclick = '', cover = null }) 
 
 function renderStatsTabHtml(container) {
     flushWatchStats(); // inclure la lecture en cours
-    const stats = computeWatchStats(readWatchStats());
+    const stats = computeWatchStats(filterAdultWatchStats(readWatchStats()));
     const profile = typeof getActiveProfile === 'function' ? getActiveProfile() : null;
     const hasData = stats.totalSeconds > 0 || stats.totalEpisodes > 0;
 
@@ -431,7 +449,7 @@ async function fetchAnilistStats(userId) {
                         episodesWatched
                         minutesWatched
                         meanScore
-                        genres(limit: 6, sort: COUNT_DESC) { genre count }
+                        genres(limit: 7, sort: COUNT_DESC) { genre count }
                     }
                 }
             }
@@ -453,12 +471,15 @@ async function renderAnilistStatsSection() {
     }
     el.innerHTML = `<section class="stats-section"><h3 class="stats-section-title">Sur AniList</h3><div class="stats-tile-sub">Chargement…</div></section>`;
     try {
-        const s = await fetchAnilistStats(user.id);
+        const raw = await fetchAnilistStats(user.id);
         if (!document.body.contains(el)) return;
-        if (!s || !s.count) {
+        if (!raw || !raw.count) {
             el.innerHTML = '';
             return;
         }
+        // AniList ne permet pas d'exclure le 18+ des totaux : on masque au moins le genre Hentai
+        const s = statsShowAdult() ? raw : { ...raw, genres: (raw.genres || []).filter(g => g.genre !== 'Hentai') };
+        s.genres = (s.genres || []).slice(0, 6);
         const days = s.minutesWatched / 1440;
         const genreMax = s.genres?.[0]?.count || 1;
         el.innerHTML = `
@@ -485,3 +506,4 @@ window.recordWatchTick = recordWatchTick;
 window.flushWatchStats = flushWatchStats;
 window.renderStatsTabHtml = renderStatsTabHtml;
 window.computeWatchStats = computeWatchStats;
+window.filterAdultWatchStats = filterAdultWatchStats;

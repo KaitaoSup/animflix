@@ -75,6 +75,13 @@ describe('Stats — comptage pendant la lecture', () => {
     assert.ok(env.calls.sync > 0);
   });
 
+  test('drapeau 18+ de la fiche AniList enregistré', () => {
+    const env = loadStats({ media: { ...MEDIA, isAdult: true } });
+    play(env, 10);
+    env.ctx.flushWatchStats();
+    assert.equal(entries(env.localStorage)[0].isAdult, true);
+  });
+
   test('pause et longues interruptions non comptées', () => {
     const env = loadStats({ media: MEDIA });
     play(env, 10);
@@ -180,6 +187,22 @@ describe('Stats — calcul', () => {
     assert.deepEqual(plain(s.topGenres.map(g => g.genre)), ['Action', 'Fantasy', 'Romance']);
     assert.equal(s.topGenres[0].share, 0.75);
     assert.equal(s.topGenres[2].share, 0.25);
+  });
+
+  test('filtre 18+ : animes adultes exclus de tous les totaux, y compris les entrées sans drapeau', () => {
+    const list = [
+      e('2026-11-07', 'a1', 600, { genres: ['Action'] }),
+      e('2026-11-06', 'a2', 300, { isAdult: true, genres: ['Ecchi'] }),
+      e('2026-11-05', 'a2', 300),                         // autre appareil, drapeau inconnu
+      e('2026-11-04', 'a3', 200, { genres: ['Hentai'] })  // ancienne entrée : genre seulement
+    ];
+    const hidden = ctx.computeWatchStats(ctx.filterAdultWatchStats(list, false), '2026-11-07');
+    assert.equal(hidden.totalSeconds, 600);
+    assert.equal(hidden.animeCount, 1);
+    assert.equal(hidden.activeDays, 1);
+    assert.deepEqual(plain(hidden.topGenres.map(g => g.genre)), ['Action']);
+    const shown = ctx.computeWatchStats(ctx.filterAdultWatchStats(list, true), '2026-11-07');
+    assert.equal(shown.totalSeconds, 1400);
   });
 
   test('durées lisibles', () => {

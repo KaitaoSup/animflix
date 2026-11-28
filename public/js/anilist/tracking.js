@@ -28,6 +28,7 @@
                             status
                             format
                             genres
+                            isAdult
                             siteUrl
                             coverImage { large medium }
                             ${token ? 'mediaListEntry { id status progress score(format: POINT_100) }' : ''}
@@ -46,6 +47,7 @@
                             status
                             format
                             genres
+                            isAdult
                             siteUrl
                             coverImage { large medium }
                             ${token ? 'mediaListEntry { id status progress score(format: POINT_100) }' : ''}
