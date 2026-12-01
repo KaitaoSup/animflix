@@ -81,6 +81,90 @@
         return media;
     }
 
+    // --- TITRES & MINIATURES D'ÉPISODES (secours ani.zip) ---
+    // AniList ne remplit streamingEpisodes que via Crunchyroll, souvent incomplet (ex. 5 épisodes sur 13).
+    // ani.zip (TheTVDB) complète les épisodes manquants. Cache local de 24 h par anime.
+
+    const EP_META_CACHE_TTL = 24 * 60 * 60 * 1000;
+    const EP_META_STORAGE_KEY = 'animflix_ep_meta_v1';
+    const EP_META_MAX_ENTRIES = 60;
+    const episodeMetaPending = new Map(); // id -> Promise
+
+    function readEpisodeMetaStore() {
+        try { return JSON.parse(localStorage.getItem(EP_META_STORAGE_KEY) || '{}') || {}; } catch (e) { return {}; }
+    }
+
+    function getCachedEpisodeMeta(id) {
+        const entry = readEpisodeMetaStore()[id];
+        return entry && (Date.now() - entry.fetchedAt) < EP_META_CACHE_TTL ? entry.episodes : null;
+    }
+
+    function storeEpisodeMeta(id, episodes) {
+        const store = readEpisodeMetaStore();
+        store[id] = { episodes, fetchedAt: Date.now() };
+        const ids = Object.keys(store).sort((a, b) => store[b].fetchedAt - store[a].fetchedAt);
+        ids.slice(EP_META_MAX_ENTRIES).forEach(k => delete store[k]);
+        try { localStorage.setItem(EP_META_STORAGE_KEY, JSON.stringify(store)); } catch (e) { /* quota */ }
+    }
+
+    // Réponse ani.zip -> { [ep]: { title, thumbnail } } (épisodes numérotés uniquement, pas les spéciaux « S1 »)
+    function parseAniZipEpisodes(data) {
+        const out = {};
+        Object.entries(data?.episodes || {}).forEach(([key, e]) => {
+            if (!/^\d+$/.test(key)) return;
+            const ep = parseInt(key, 10);
+            const title = (e?.title?.en || e?.title?.['x-jat'] || '').trim();
+            const thumbnail = e?.image || '';
+            // Titre générique « Episode 7 » : sans intérêt
+            const usefulTitle = title && !/^episode\s+\d+$/i.test(title) ? title : '';
+            if (ep > 0 && (usefulTitle || thumbnail)) out[ep] = { title: usefulTitle, thumbnail };
+        });
+        return out;
+    }
+
+    function fetchEpisodeMeta(id) {
+        const cached = getCachedEpisodeMeta(id);
+        if (cached) return Promise.resolve(cached);
+        if (episodeMetaPending.has(id)) return episodeMetaPending.get(id);
+        const promise = fetch(`https://api.ani.zip/mappings?anilist_id=${encodeURIComponent(id)}`)
+            .then(res => (res.ok ? res.json() : null))
+            .then(data => {
+                const episodes = data ? parseAniZipEpisodes(data) : {};
+                storeEpisodeMeta(id, episodes);
+                return episodes;
+            })
+            .catch(() => ({}))
+            .finally(() => episodeMetaPending.delete(id));
+        episodeMetaPending.set(id, promise);
+        return promise;
+    }
+
+    // Charge les métadonnées de secours puis redessine les tuiles si la fiche est toujours affichée
+    function ensureEpisodeMeta(media) {
+        const id = media?.id;
+        if (!id || getCachedEpisodeMeta(id)) return;
+        fetchEpisodeMeta(id).then(episodes => {
+            if (window._currentAnimePageId === id && Object.keys(episodes).length) refreshAnimeEpisodeTiles();
+        });
+    }
+
+    // AniList (titres officiels) en priorité, ani.zip pour ce qui manque
+    function buildEpisodeTitles(media) {
+        const titles = new Map();
+        (media.streamingEpisodes || []).forEach(se => {
+            const m = (se.title || '').match(/^Episode\s+(\d+)\s*[-:–]\s*(.*)$/i);
+            if (m) titles.set(parseInt(m[1], 10), { title: m[2].trim(), thumbnail: se.thumbnail });
+        });
+        const extra = media.id ? getCachedEpisodeMeta(media.id) : null;
+        Object.entries(extra || {}).forEach(([key, info]) => {
+            const ep = parseInt(key, 10);
+            const cur = titles.get(ep);
+            if (!cur) titles.set(ep, { title: info.title, thumbnail: info.thumbnail });
+            else titles.set(ep, { title: cur.title || info.title, thumbnail: cur.thumbnail || info.thumbnail });
+        });
+        return titles;
+    }
+
     function animeDisplayTitle(media) {
         return media?.title?.english || media?.title?.userPreferred || media?.title?.romaji || 'Anime';
     }
@@ -364,11 +448,7 @@
 
         const progress = anilistProgress(media);
         const history = localEpisodeHistory(media);
-        const titles = new Map();
-        (media.streamingEpisodes || []).forEach(se => {
-            const m = (se.title || '').match(/^Episode\s+(\d+)\s*[-:–]\s*(.*)$/i);
-            if (m) titles.set(parseInt(m[1], 10), { title: m[2].trim(), thumbnail: se.thumbnail });
-        });
+        const titles = buildEpisodeTitles(media);
 
         // Épisode proposé : reprise locale en cours > suite de la progression > épisode 1
         let target = null;
@@ -890,6 +970,7 @@
             if (!fresh) throw new Error('Anime introuvable sur AniList');
             animePageState.media = fresh;
             renderAnimePage();
+            ensureEpisodeMeta(fresh);
             ensureAnimeTorrents().catch(() => {});
             if (typeof loadAutoDownloadState === 'function') loadAutoDownloadState(fresh);
         } catch (err) {

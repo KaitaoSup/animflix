@@ -194,3 +194,53 @@ describe('Fiche anime — recommandations « Si vous avez aimé… »', () => {
     assert.equal(ctx.window.pickRecommendations({ id: 1 }, false).length, 0);
   });
 });
+
+describe('Fiche anime : titres et miniatures d’épisodes', () => {
+  test('ani.zip : garde les épisodes numérotés, ignore les spéciaux et les titres génériques', () => {
+    const lib = loadAnimePage();
+    const parsed = lib.parseAniZipEpisodes({
+      episodes: {
+        1: { title: { en: 'My First Mineral Hunt' }, image: 'https://img/1.jpg' },
+        2: { title: { en: 'Episode 2' }, image: 'https://img/2.jpg' },
+        3: { title: { 'x-jat': 'Romaji Title' } },
+        4: { title: {} },
+        S1: { title: { en: 'Special' }, image: 'https://img/s1.jpg' }
+      }
+    });
+    assert.deepEqual(JSON.parse(JSON.stringify(parsed)), {
+      1: { title: 'My First Mineral Hunt', thumbnail: 'https://img/1.jpg' },
+      2: { title: '', thumbnail: 'https://img/2.jpg' },
+      3: { title: 'Romaji Title', thumbnail: '' }
+    });
+  });
+
+  test('AniList en priorité, ani.zip complète les épisodes manquants', () => {
+    const store = {
+      animflix_ep_meta_v1: JSON.stringify({
+        1: {
+          fetchedAt: Date.now(),
+          episodes: {
+            1: { title: 'Autre titre', thumbnail: 'https://tvdb/1.jpg' },
+            6: { title: 'A Closer Look into the Blue', thumbnail: 'https://tvdb/6.jpg' }
+          }
+        }
+      })
+    };
+    const lib = loadAnimePage(store);
+    const titles = lib.buildEpisodeTitles(media('Ruri Rocks', {
+      streamingEpisodes: [{ title: 'Episode 1 - My First Mineral Hunt', thumbnail: 'https://cr/1.jpg' }]
+    }));
+    assert.equal(titles.get(1).title, 'My First Mineral Hunt');
+    assert.equal(titles.get(1).thumbnail, 'https://cr/1.jpg');
+    assert.equal(titles.get(6).title, 'A Closer Look into the Blue');
+    assert.equal(titles.get(6).thumbnail, 'https://tvdb/6.jpg');
+  });
+
+  test('cache ani.zip expiré : ignoré', () => {
+    const store = {
+      animflix_ep_meta_v1: JSON.stringify({ 1: { fetchedAt: 0, episodes: { 6: { title: 'X', thumbnail: '' } } } })
+    };
+    const lib = loadAnimePage(store);
+    assert.equal(lib.buildEpisodeTitles(media('Ruri Rocks')).has(6), false);
+  });
+});
