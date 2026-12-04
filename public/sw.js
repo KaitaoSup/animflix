@@ -57,6 +57,7 @@ const PRECACHE_ASSETS = [
   '/js/anilist/tracking.js',
   '/js/anilist/list-entry.js',
   '/js/anilist/anime-page.js',
+  '/js/search-suggest.js',
   '/js/router.js',
   '/js/tv.js',
   '/js/mobile-nav.js',

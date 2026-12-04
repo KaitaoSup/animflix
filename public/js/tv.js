@@ -435,6 +435,12 @@
             return true;
         }
 
+        // Suggestions de la barre de recherche
+        if (typeof isSearchSuggestOpen === 'function' && isSearchSuggestOpen()) {
+            closeSearchSuggest();
+            return true;
+        }
+
         // Menu « Plus » de la fiche épisode
         if (typeof isDetailMoreMenuOpen === 'function' && isDetailMoreMenuOpen()) {
             closeDetailMoreMenu(true);
