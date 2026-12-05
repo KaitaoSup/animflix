@@ -11,12 +11,14 @@
                 const video = document.getElementById('videoPlayer');
                 if (video && video.paused) {
                     video.play().catch(() => {});
+                    if (typeof notifyPartyPlayback === 'function') notifyPartyPlayback();
                 }
             }],
             ['pause', () => {
                 const video = document.getElementById('videoPlayer');
                 if (video && !video.paused) {
                     video.pause();
+                    if (typeof notifyPartyPlayback === 'function') notifyPartyPlayback();
                 }
             }],
             ['seekbackward', (details) => {
@@ -51,7 +53,7 @@
             }],
             ['nexttrack', () => {
                 if (typeof triggerNextEpisodeOverlay === 'function') {
-                    triggerNextEpisodeOverlay(true);
+                    triggerNextEpisodeOverlay(true, { userAction: true });
                 }
             }],
             ['stop', () => {

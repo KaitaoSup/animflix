@@ -419,14 +419,28 @@
     function localEpisodeHistory(media) {
         const map = new Map();
         const list = (typeof getPlaybackHistory === 'function') ? getPlaybackHistory() : [];
+        const mark = typeof getEpisodeMark === 'function' ? getEpisodeMark(media.id) : null;
         list.forEach(item => {
             if (!historyBelongsToMedia(item, media)) return;
             const ep = historyEpisodeNumber(item);
             if (!ep) return;
+            // Marqué « non vu » après ce visionnage : l'entrée ne compte plus
+            if (typeof isHistoryClearedByMark === 'function' && isHistoryClearedByMark(mark, ep, item)) return;
             const prev = map.get(ep);
             if (!prev || (item.updatedAt || 0) > (prev.updatedAt || 0)) map.set(ep, item);
         });
         return map;
+    }
+
+    function isAnilistLinked() {
+        try { return !!localStorage.getItem('anilist_token'); } catch (e) { return false; }
+    }
+
+    // Progression affichée : AniList (connecté) fait foi ; sans AniList, le marquage manuel local
+    function episodeProgress(media) {
+        if (isAnilistLinked()) return anilistProgress(media);
+        const mark = typeof getEpisodeMark === 'function' ? getEpisodeMark(media.id) : null;
+        return mark ? (mark.progress || 0) : 0;
     }
 
     function anilistProgress(media) {
@@ -455,7 +469,7 @@
             aired = Math.max(maxEp, 1);
         }
 
-        const progress = anilistProgress(media);
+        const progress = episodeProgress(media);
         const history = localEpisodeHistory(media);
         const titles = buildEpisodeTitles(media);
 
@@ -556,12 +570,17 @@
         const stateLabel = watched ? 'vu' : (partial ? `en cours, ${pct} %` : 'non vu');
         const thumbStyle = info?.thumbnail ? ` style="background-image:url('${escapeHtml(info.thumbnail)}')"` : '';
 
+        const markLabel = watched
+            ? `Marquer l'épisode ${ep} comme non vu (et les suivants)`
+            : `Marquer comme vu jusqu'à l'épisode ${ep}`;
+
         return `
+          <div class="anime-ep-cell" oncontextmenu="return onAnimeEpisodeContextMenu(event, ${ep})">
             <button type="button" class="${classes.join(' ')}" data-ep="${ep}" onclick="playAnimeEpisode(${ep})"
                 aria-label="Épisode ${ep}${info?.title ? ' : ' + escapeHtml(info.title) : ''} (${stateLabel}${sourceLabel ? ', ' + sourceLabel.toLowerCase() : ''})">
                 <div class="anime-ep-thumb"${thumbStyle}>
                     <span class="anime-ep-num">${model.isMovie ? '🎬' : ep}</span>
-                    ${watched ? '<span class="anime-ep-state" title="Vu">✓</span>' : ''}
+                    ${watched && model.isMovie ? '<span class="anime-ep-state" title="Vu">✓</span>' : ''}
                     ${kept ? '<span class="anime-ep-kept" title="Gardé sur le serveur : regardable sans seeders">💾</span>' : ''}
                     ${isPlaying ? '<span class="anime-ep-spinner"></span>' : '<span class="anime-ep-play" aria-hidden="true">▶</span>'}
                 </div>
@@ -571,7 +590,10 @@
                 </div>
                 ${sourceLabel ? `<span class="anime-ep-source anime-ep-source-${kept ? 'kept' : (avail || 'none')}" title="${sourceLabel}"></span>` : ''}
                 ${pct > 0 ? `<div class="anime-ep-progress"><span style="width:${pct}%"></span></div>` : ''}
-            </button>`;
+            </button>
+            ${model.isMovie ? '' : `<button type="button" class="anime-ep-mark ${watched ? 'is-on' : ''}" onclick="toggleAnimeEpisodeWatched(${ep}, ${!watched})"
+                title="${markLabel}" aria-label="${markLabel}" aria-pressed="${watched}">${watched ? '<span class="ep-mark-check" aria-hidden="true">✓</span><span class="ep-mark-undo" aria-hidden="true">✕</span>' : '<span aria-hidden="true">✓</span>'}</button>`}
+          </div>`;
     }
 
     function renderUpcomingTile(next) {
@@ -607,6 +629,51 @@
             ranges = `<div class="anime-ep-ranges">${chips.join('')}</div>`;
         }
         return `${ranges}<div class="anime-ep-grid" id="animeEpGrid">${tiles}</div>`;
+    }
+
+    // --- MARQUER UN ÉPISODE VU / NON VU ---
+
+    let episodeMarkBusy = false;
+
+    async function toggleAnimeEpisodeWatched(ep, watched) {
+        const media = animePageState.media;
+        if (!media || episodeMarkBusy || typeof computeEpisodeMark !== 'function') return;
+        const before = computeEpisodeModel(media);
+        const entry = computeEpisodeMark(getEpisodeMark(media.id), media.id, ep, watched, before.progress);
+        saveEpisodeMark(entry);
+
+        // AniList connecté : même progression sur le compte (la liste est créée au besoin)
+        if (isAnilistLinked() && typeof saveAnilistListEntry === 'function') {
+            episodeMarkBusy = true;
+            const fields = { progress: entry.progress };
+            const status = media.mediaListEntry?.status;
+            if (media.episodes && entry.progress >= media.episodes && status !== 'REPEATING') fields.status = 'COMPLETED';
+            else if (!status || status === 'COMPLETED' || status === 'PLANNING') fields.status = 'CURRENT';
+            try {
+                await saveAnilistListEntry(media.id, fields);
+            } catch (err) {
+                showToast('⚠️ AniList non mis à jour : ' + err.message);
+            } finally {
+                episodeMarkBusy = false;
+            }
+        }
+
+        showToast(watched
+            ? `✓ Vu jusqu'à l'épisode ${entry.progress}`
+            : `↺ Épisode ${ep}${before.aired > ep ? ' et suivants' : ''} marqué${before.aired > ep ? 's' : ''} non vu${before.aired > ep ? 's' : ''}`);
+        // Toute la fiche : bouton principal (reprise / épisode suivant), tuiles et panneau AniList
+        renderAnimePage();
+        document.querySelector(`.anime-ep-tile[data-ep="${ep}"]`)?.parentElement?.querySelector('.anime-ep-mark')?.focus({ preventScroll: true });
+    }
+
+    // Clic droit / appui long sur une tuile : bascule vu / non vu
+    function onAnimeEpisodeContextMenu(event, ep) {
+        const media = animePageState.media;
+        if (!media || media.format === 'MOVIE') return true;
+        event.preventDefault();
+        const tile = event.currentTarget?.querySelector?.('.anime-ep-tile');
+        toggleAnimeEpisodeWatched(ep, !(tile && tile.classList.contains('is-watched')));
+        return false;
     }
 
     // --- STUDIO, PERSONNAGES & BANDE-ANNONCE ---
@@ -1447,6 +1514,8 @@
     window.getCurrentAnimePageMedia = () => animePageState.media;
     window.animeCoverBackTransition = animeCoverBackTransition;
     window.openAnimeTrailer = openAnimeTrailer;
+    window.toggleAnimeEpisodeWatched = toggleAnimeEpisodeWatched;
+    window.onAnimeEpisodeContextMenu = onAnimeEpisodeContextMenu;
     // Option « couleurs de l'affiche » changée dans les Paramètres : la fiche ouverte suit tout de suite
     window.refreshAnimePageAccent = () => {
         const page = document.querySelector('#animeView .anime-page');

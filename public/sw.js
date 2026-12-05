@@ -29,10 +29,12 @@ const PRECACHE_ASSETS = [
   '/js/subtitles/jassub.js',
   '/js/subtitles/tracks.js',
   '/js/subtitles/style.js',
+  '/js/subtitles/external.js',
   '/js/player/controls.js',
   '/js/player/audio-sync.js',
   '/js/player/aniskip.js',
   '/js/player/next-episode.js',
+  '/js/player/sleep-timer.js',
   '/js/player/features.js',
   '/js/player/media-session.js',
   '/js/player/p2p-stats.js',
@@ -58,11 +60,13 @@ const PRECACHE_ASSETS = [
   '/js/anilist/session.js',
   '/js/anilist/tracking.js',
   '/js/anilist/list-entry.js',
+  '/js/anilist/episode-marks.js',
   '/js/anilist/anime-page.js',
   '/js/search-suggest.js',
   '/js/router.js',
   '/js/tv.js',
   '/js/mobile-nav.js',
+  '/js/party.js',
   '/manifest.json',
   '/icons/icon.svg',
   '/icons/icon-192.png',
@@ -135,6 +139,7 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/api/fonts') ||
     url.pathname.startsWith('/api/play-sync') ||
     url.pathname.startsWith('/api/torrserver') ||
+    url.pathname.startsWith('/api/party/') ||
     url.pathname.startsWith('/vendor/jassub/') ||
     url.pathname.endsWith('.wasm') ||
     url.port === '8090' ||

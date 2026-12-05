@@ -153,8 +153,14 @@
         }
     }
 
-    function triggerNextEpisodeOverlay(forceImmediate = false) {
+    function triggerNextEpisodeOverlay(forceImmediate = false, opts = {}) {
         if (hasNextEpisodeTriggered) return;
+        // Minuterie de sommeil « fin de l'épisode » : pas d'enchaînement automatique
+        // (un « suivant » demandé explicitement, casque ou écran verrouillé, passe quand même)
+        if (!opts.userAction && typeof sleepTimerBlocksNextEpisode === 'function' && sleepTimerBlocksNextEpisode()) {
+            hasNextEpisodeTriggered = true;
+            return;
+        }
 
         const target = resolveNextEpisodeTarget();
         if (!target) return;

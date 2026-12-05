@@ -88,6 +88,7 @@ function deleteUserProfile(profileId) {
     try {
         localStorage.removeItem(`animflix_playback_history_${profileId}`);
         localStorage.removeItem(`animflix_favorites_${profileId}`);
+        localStorage.removeItem(`animflix_episode_marks_${profileId}`);
     } catch(e) {}
     if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
     switchUserProfile('default');

@@ -13,6 +13,7 @@ import downloadRoutes from './routes/downloadRoutes.js';
 import calendarRoutes from './routes/calendarRoutes.js';
 import sourceRoutes from './routes/sourceRoutes.js';
 import autoDownloadRoutes from './routes/autoDownloadRoutes.js';
+import partyRoutes from './routes/partyRoutes.js';
 import { validateTorrentParams } from './utils/network.js';
 
 export function createApp() {
@@ -57,6 +58,7 @@ export function createApp() {
   app.use(calendarRoutes);
   app.use(sourceRoutes);
   app.use(autoDownloadRoutes);
+  app.use(partyRoutes);
 
   return app;
 }

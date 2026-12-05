@@ -127,12 +127,18 @@ function getSyncCollection(ns) {
             }
         };
     }
-    const m = /^(history|favorites|stats):([A-Za-z0-9_-]{1,64})$/.exec(ns);
+    const m = /^(history|favorites|stats|marks):([A-Za-z0-9_-]{1,64})$/.exec(ns);
     if (!m) return null;
     if (m[1] === 'stats') {
         // Journal du temps regardé (stats.js) : une entrée par jour × appareil × anime
         if (typeof statsStorageKeyFor !== 'function') return null;
         return arrayCollection(ns, statsStorageKeyFor(m[2]), e => e.key, list => trimWatchStats(list));
+    }
+    if (m[1] === 'marks') {
+        // Épisodes marqués vus / non vus à la main (anilist/episode-marks.js) : une entrée par anime
+        if (typeof episodeMarksStorageKeyFor !== 'function') return null;
+        return arrayCollection(ns, episodeMarksStorageKeyFor(m[2]), e => e.key,
+            list => list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 500));
     }
     if (m[1] === 'history') {
         return arrayCollection(ns, historyStorageKeyFor(m[2]), h => h.key,
@@ -150,6 +156,7 @@ function listSyncNamespaces(state) {
             set.add(`history:${p.id}`);
             set.add(`favorites:${p.id}`);
             set.add(`stats:${p.id}`);
+            set.add(`marks:${p.id}`);
         }
     });
     Object.keys(state.shadow).forEach(ns => set.add(ns));

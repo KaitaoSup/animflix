@@ -1607,6 +1607,29 @@
         .anime-ep-tile.is-loading { pointer-events: none; }
         .anime-ep-tile.is-loading .anime-ep-play { display: none; }
         .anime-ep-tile.is-upcoming { opacity: 0.6; border-style: dashed; }
+
+        /* Tuile + bouton « vu / non vu » (frère de la tuile : pas de bouton dans un bouton) */
+        .anime-ep-cell { position: relative; display: flex; }
+        .anime-ep-cell > .anime-ep-tile { flex: 1; min-width: 0; }
+        .anime-ep-mark {
+            position: absolute; z-index: 3; top: 8px; right: 8px;
+            width: 28px; height: 28px; padding: 0; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(0, 0, 0, 0.6); border: 1.5px solid rgba(255, 255, 255, 0.55);
+            color: rgba(255, 255, 255, 0.85); font-size: var(--fs-md); font-weight: 800; line-height: 1;
+            cursor: pointer; opacity: 0; transition: opacity 0.15s ease, transform 0.15s ease, background 0.15s ease;
+        }
+        .anime-ep-mark.is-on { opacity: 1; background: var(--accent-green); border-color: var(--accent-green); color: #000; }
+        .anime-ep-cell:hover .anime-ep-mark,
+        .anime-ep-mark:focus-visible,
+        .anime-ep-cell:focus-within .anime-ep-mark { opacity: 1; }
+        .anime-ep-mark:hover { transform: scale(1.1); background: rgba(0, 0, 0, 0.85); }
+        .anime-ep-mark.is-on:hover { background: #ff6b6b; border-color: #ff6b6b; }
+        .anime-ep-mark .ep-mark-undo,
+        .anime-ep-mark.is-on:hover .ep-mark-check { display: none; }
+        .anime-ep-mark.is-on:hover .ep-mark-undo { display: inline; }
+        /* Écrans tactiles : pas de survol, le bouton reste visible */
+        @media (hover: none) { .anime-ep-mark { opacity: 0.9; } }
         .anime-ep-skeleton { aspect-ratio: 16/12; border-radius: var(--radius-lg); }
         .anime-page > .anime-ep-grid { margin-top: 26px; }
 

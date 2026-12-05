@@ -106,6 +106,10 @@
 
         // Si on est dans le même fichier torrent (ex: simple saut/avance/recul dans la vidéo)
         if (magnet === currentLoadedSubMagnet && fileIndex === currentLoadedSubFileIndex) {
+            if (typeof isExternalSubtitleSelected === 'function' && isExternalSubtitleSelected()) {
+                realignExternalSubtitle();
+                return;
+            }
             const chosenIndex = subSelect ? parseInt(subSelect.value, 10) : 0;
             if (chosenIndex !== -1) {
                 streamSubtitlesLive(magnet, chosenIndex, fileIndex, currentActualStartOffset);
@@ -181,6 +185,11 @@
             if (subTracks.length === 0) {
                 subSelect.innerHTML = '<option value="-1">Aucun sous-titre intégré</option>';
                 subStatus.innerText = "";
+                // Fichier de l'appareil déjà chargé pour cet épisode (nouvel essai d'analyse)
+                if (typeof appendExternalSubOption === 'function' && appendExternalSubOption(subSelect)) {
+                    subSelect.querySelector('option[value="-1"]').textContent = 'Désactiver les sous-titres';
+                    if (subPickedBeforeRetry === 'ext') subSelect.value = 'ext';
+                }
                 return;
             }
 
@@ -195,6 +204,12 @@
             optOff.value = "-1";
             optOff.textContent = "Désactiver les sous-titres";
             subSelect.appendChild(optOff);
+
+            const hasExternal = typeof appendExternalSubOption === 'function' && appendExternalSubOption(subSelect);
+            if (hasExternal && subPickedBeforeRetry === 'ext') {
+                subSelect.value = 'ext';
+                return;
+            }
 
             let chosenIndex = info.subIndex !== null ? info.subIndex : 0;
             if (type === 'vf' && info.frAudioIndex !== null && currentActiveAudioIndex === null) {
@@ -558,6 +573,11 @@
     }
 
     function onSubtitleChange(val) {
+        if (val === 'ext' && typeof applyExternalSubtitle === 'function') {
+            userPickedSubTrack = true;
+            applyExternalSubtitle();
+            return;
+        }
         const subIndex = parseInt(val, 10);
         userPickedSubTrack = true;
         const btn = document.getElementById('toggleSubBtn');

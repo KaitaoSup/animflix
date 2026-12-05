@@ -116,6 +116,10 @@
         if (prevRenderer !== currentSubStyle.renderer) {
             libassFallbackActive = false;
             destroyJassub();
+            if (typeof isExternalSubtitleSelected === 'function' && isExternalSubtitleSelected()) {
+                applyExternalSubtitle(); // fichier de l'appareil : rien à recharger depuis le serveur
+                return;
+            }
             const subSelect = document.getElementById('subSelect');
             const chosenIndex = subSelect ? parseInt(subSelect.value, 10) : 0;
             if (chosenIndex !== -1 && currentLoadedSubMagnet) {

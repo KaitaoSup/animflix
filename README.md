@@ -95,11 +95,14 @@ Application web complète et moderne de streaming d'animes en direct à partir d
   - Sélecteur de vitesse de lecture (`0.75x`, `1x`, `1.25x`, `1.5x`, `2x`).
   - **Enchaînement automatique** : épisode suivant (même pack ou nouvelle recherche), puis **saison suivante** à la fin du dernier épisode (suite AniList TV / ONA / film déjà sortie : sa fiche s'ouvre et l'épisode 1 démarre après un compte à rebours de 10 s).
   - **Boost Vocal & Égalisation (Web Audio API)** : Compresseur dynamique pour rendre les voix intelligibles sans subir d'explosions sonores assourdissantes.
+  - **🌙 Minuterie de sommeil** (bouton lune de la barre du lecteur) : arrêt à la fin de l'épisode, ou après 15, 30, 45, 60 ou 90 min. Le son baisse progressivement pendant les 15 dernières secondes, puis la lecture se met en pause (position enregistrée, plein écran quitté). L'épisode suivant ne se lance pas automatiquement ; « Suivant » sur un casque ou l'écran de verrouillage reste possible.
+  - **👥 Regarder ensemble** (bouton 👥 de la barre du lecteur) : créez une salle, envoyez le lien (`#/?party=CODE`) ou le code de 8 caractères. Lecture, pause, sauts et changement d'épisode (choix manuel ou enchaînement automatique) sont partagés ; un appareil qui prend plus de 4 s de retard est recalé. Seuls les gestes réels sont envoyés : la reprise de l'historique, AniSkip ou une relance du flux sur un appareil ne déplacent pas les autres. Chaque membre lit le torrent depuis le serveur (une lecture par appareil, limites `MAX_CONCURRENT_STREAMS` / `MAX_STREAMS_PER_USER` comprises). 12 personnes par salle ; les salles vivent en mémoire et disparaissent 10 min après le départ du dernier membre ou au redémarrage du serveur. Un rafraîchissement de la page rejoint la même salle.
 - **Moteur de Sous-Titres Sur-Mesure** :
   - Synchronisation temporelle calée au **Keyframe réel** (`/api/play-sync`).
   - Fusion intelligente des coupures artificielles sur une seule ligne tout en préservant les répliques de dialogue (`- `) et les paroles de chansons (`♪`).
   - Personnalisation intégrale : taille, couleurs (Blanc, Jaune VOSTFR, Cyan, Vert, Rose), fond, contours 360°, ombrages et polices.
   - Ajustement manuel à la volée de la synchronisation des sous-titres (<kbd>G</kbd>/<kbd>H</kbd>) et de l'audio (<kbd>J</kbd>/<kbd>K</kbd>).
+  - **📂 Sous-titres externes** : bouton « 📂 Fichier » à côté de la liste des sous-titres, ou glisser-déposer un fichier `.srt`, `.vtt`, `.ass` ou `.ssa` (8 Mo max) sur la vidéo. Le fichier est lu dans le navigateur (rien n'est envoyé au serveur), en UTF-8 ou Windows-1252 ; un `.ass` garde son style avec le rendu libass, sinon il est converti en texte simple. Il apparaît comme « 📂 nom du fichier » dans la liste, suit les sauts et le décalage <kbd>G</kbd>/<kbd>H</kbd>, et s'oublie au changement d'épisode.
 
 ### 📱 6. Expérience Mobile & PWA (Progressive Web App)
 - **Installable en 1 clic** sur Android, iOS, Windows et macOS (manifeste complet, icônes maskable).
@@ -127,6 +130,7 @@ Application web complète et moderne de streaming d'animes en direct à partir d
   - téléchargement terminé : notification **« 💾 Épisode N téléchargé »** aux comptes qui suivent l'anime (si les notifications sont activées) ;
   - 50 animes au plus par compte ; `AUTO_DOWNLOAD=off` dans `.env` coupe la fonction. La page « Serveur » affiche son état.
 - **Historique Local & Reprise** : Mémorisation exacte de la position de lecture à la seconde près dans `localStorage`, avec bannière de reprise automatique.
+- **✓ Marquer vu / non vu** : sur la fiche anime, le petit bouton ✓ en haut à droite de chaque épisode (visible au survol, toujours visible sur écran tactile ; clic droit sur l'épisode = même effet). Marquer l'épisode N vu marque aussi les précédents ; le marquer non vu ramène la progression à N − 1 (les reprises en cours à partir de N sont ignorées). Avec AniList lié, la progression AniList est mise à jour (statut « En cours », ou « Terminé » au dernier épisode) ; sinon la marque est gardée par profil et synchronisée entre appareils pour un compte connecté.
 - **Favoris Locaux Hors Ligne** : Sauvegarde d'animes favoris accessible sans compte tiers.
 - **📊 Statistiques personnelles** (`#/stats`, par profil) : temps réellement regardé (total, 7 et 30 jours), épisodes terminés (à 85 %), série de jours consécutifs (en cours et record), activité des 30 derniers jours, animes et genres les plus regardés. Comptées à partir de leur installation et synchronisées entre appareils pour un compte connecté ; avec AniList lié, les statistiques de tout l'historique AniList s'y ajoutent (animes, épisodes, jours de visionnage, note moyenne, genres).
 - **🛠️ Page « Serveur » (administrateur, `#/admin`)** : état de TorrServer, Nyaa, Tokyo Toshokan, Torznab et de l'API AniList (en ligne / lent / hors ligne, latence), espace disque, taille de la base et des caches, dernière sauvegarde (bouton « Sauvegarder maintenant »), notifications d'épisodes et activité (transcodages, sessions, mémoire). L'administrateur est le premier compte créé, ou les noms listés dans `ANIMFLIX_ADMINS` (`.env`, séparés par des virgules). Les réglages des sources torrent (mode, Torznab) lui sont réservés.
@@ -293,6 +297,7 @@ ServeurAnimeTorr/
 │   │   ├── anilist/          # Session & GraphQL, Découverte, Planning, Accueil, liste En cours, suivi,
 │   │   │                     # fiche anime (anime-page.js : épisodes, choix automatique du torrent)
 │   │   ├── router.js         # Routes dans le hash (#/anime/…, #/watch/…), précédent/suivant, F5
+│   │   ├── party.js          # « Regarder ensemble » : salle partagée, lecture synchronisée (SSE)
 │   │   └── tv.js             # Navigation manette / TV
 │   │
 │   └── icons/                # Icônes de l'application PWA (SVG, PNG standard & maskable)

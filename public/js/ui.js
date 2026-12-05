@@ -100,7 +100,10 @@ function openUiDialog({ title, message, bodyHtml = null, okLabel = 'OK', cancelL
                 e.stopImmediatePropagation();
                 closeUiDialog(false);
             } else if (e.key === 'Tab') {
-                const focusables = [cancelBtn, okBtn].filter(Boolean);
+                // Tous les éléments activables du dialogue (contenu riche compris), dans l'ordre du document
+                const focusables = Array.from(overlay.querySelectorAll('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])'))
+                    .filter(el => !el.disabled && el.offsetParent !== null);
+                if (!focusables.length) return;
                 const idx = focusables.indexOf(document.activeElement);
                 e.preventDefault();
                 const next = e.shiftKey ? (idx <= 0 ? focusables.length - 1 : idx - 1) : (idx + 1) % focusables.length;

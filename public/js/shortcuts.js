@@ -96,6 +96,10 @@
             anilistBadge.classList.remove('active');
             return;
         }
+        if (typeof isSleepTimerMenuOpen === 'function' && isSleepTimerMenuOpen()) {
+            closeSleepTimerMenu();
+            return;
+        }
         if (typeof isDetailMoreMenuOpen === 'function' && isDetailMoreMenuOpen()) {
             closeDetailMoreMenu(true);
             return;
