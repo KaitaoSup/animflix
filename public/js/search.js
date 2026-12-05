@@ -293,7 +293,10 @@
             stopTorrServerP2pPolling();
         }
         if (currentActiveMagnet) {
-            fetch('/api/torrserver/drop?magnet=' + encodeURIComponent(currentActiveMagnet), { method: 'POST' }).catch(() => {});
+            // clientId : le serveur garde le torrent si un autre appareil le regarde encore
+            const dropClientId = typeof getOrCreateClientId === 'function' ? getOrCreateClientId() : '';
+            fetch('/api/torrserver/drop?magnet=' + encodeURIComponent(currentActiveMagnet) + '&clientId=' + encodeURIComponent(dropClientId),
+                { method: 'POST', credentials: 'include' }).catch(() => {});
         }
 
         if (typeof resetMediaSession === 'function') {
@@ -974,8 +977,9 @@
         if (!ok) return;
         showToast("Purge du cache TorrServer en cours... ⏳");
         try {
-            const res = await fetch('/api/torrserver/clean', { method: 'POST' });
-            const data = await res.json();
+            const res = await fetch('/api/torrserver/clean', { method: 'POST', credentials: 'include' });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
             showToast(`✅ ${data.message || 'Cache TorrServer nettoyé !'}`);
         } catch (e) {
             showToast("❌ Erreur lors du nettoyage : " + e.message);

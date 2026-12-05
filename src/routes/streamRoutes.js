@@ -40,6 +40,9 @@ import { streamSubtitlesLive } from '../services/subtitlesService.js';
 import { getEmbeddedFonts, resolveFontFile } from '../services/fontsService.js';
 import { getTorrentFiles } from '../services/torrserverService.js';
 import { mediaInputUrl, getDownloadManager } from '../services/downloadService.js';
+import { hasMediaAccess, MEDIA_ACCESS_MESSAGE } from '../utils/access.js';
+import { partyStore } from './partyRoutes.js';
+import { mediaTokens } from './authRoutes.js';
 
 const router = Router();
 
@@ -77,8 +80,11 @@ router.get('/api/streams/capacity', (req, res) => {
     max: MAX_CONCURRENT_STREAMS,
     full: active >= MAX_CONCURRENT_STREAMS,
     user,
-    // Lecture coupée par l'administrateur (le lecteur l'affiche au lieu de relancer)
-    stopped: getPlayStopNotice(playId)
+    // Lecture coupée par l'administrateur, ou refusée faute de compte (le lecteur l'affiche au lieu
+    // de relancer, de basculer de mode ou de signaler la source comme cassée)
+    stopped: hasMediaAccess(req, partyStore.hasMember, mediaTokens.verify)
+      ? getPlayStopNotice(playId)
+      : { message: MEDIA_ACCESS_MESSAGE, reason: 'auth' }
   });
 });
 
@@ -399,6 +405,33 @@ router.get('/play', async (req, res) => {
   });
 });
 
+/**
+ * Ajoute le jeton de lecture aux URL des segments d'une playlist HLS. Les segments sont listés en
+ * chemins relatifs, résolus SANS la query de la playlist : un écran AirPlay / Chromecast, qui n'a pas
+ * le cookie de session, serait sinon refusé dès le premier segment.
+ */
+export function withMediaToken(playlist, mt) {
+  if (!mt) return playlist;
+  const suffix = 'mt=' + encodeURIComponent(mt);
+  return playlist.split('\n').map((line) => {
+    const l = line.trim();
+    if (!l || l.startsWith('#')) return line;
+    return line.replace(l, l + (l.includes('?') ? '&' : '?') + suffix);
+  }).join('\n');
+}
+
+function sendHlsPlaylist(req, res, m3u8Path) {
+  res.setHeader('Content-Type', 'application/vnd.apple.mpegurl');
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  const mt = typeof req.query.mt === 'string' ? req.query.mt : null;
+  if (!mt) return fs.createReadStream(m3u8Path).pipe(res);
+  fs.readFile(m3u8Path, 'utf8', (err, content) => {
+    if (err) return res.status(404).send("Playlist HLS introuvable.");
+    res.send(withMediaToken(content, mt));
+  });
+}
+
 // --- STREAMING HLS ADAPTATIF (.M3U8 / HLS.JS & SAFARI / IOS / TV) ---
 router.get('/api/hls/:playId/index.m3u8', async (req, res) => {
   const { playId } = req.params;
@@ -422,10 +455,7 @@ router.get('/api/hls/:playId/index.m3u8', async (req, res) => {
   // (hls.js recharge la playlist en boucle : la synchro déjà calculée ne doit pas être écrasée)
   if (activeHlsSessions.has(playId) && fs.existsSync(m3u8Path)) {
     activeHlsSessions.get(playId).lastAccess = Date.now();
-    res.setHeader('Content-Type', 'application/vnd.apple.mpegurl');
-    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    return fs.createReadStream(m3u8Path).pipe(res);
+    return sendHlsPlaylist(req, res, m3u8Path);
   }
 
   // Interrompre toute ancienne session HLS du même client
@@ -549,10 +579,7 @@ router.get('/api/hls/:playId/index.m3u8', async (req, res) => {
     return res.status(504).send("Délai d'attente dépassé pour la génération des segments HLS.");
   }
 
-  res.setHeader('Content-Type', 'application/vnd.apple.mpegurl');
-  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  fs.createReadStream(m3u8Path).pipe(res);
+  sendHlsPlaylist(req, res, m3u8Path);
 });
 
 router.get('/api/hls/:playId/:segment', (req, res) => {

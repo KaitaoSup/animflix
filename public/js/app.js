@@ -576,6 +576,9 @@ async function loadTorrentSettings() {
         [modeEl, urlEl, keyEl, document.getElementById('torznabTestBtn')].forEach(el => { if (el) el.disabled = !canEdit; });
         const lockNote = document.getElementById('torrentSettingsLockNote');
         if (lockNote) lockNote.style.display = canEdit ? 'none' : 'block';
+        // Purge de TorrServer (coupe la lecture de tout le monde) : administrateur seulement
+        const serverActions = document.getElementById('settingsServerActions');
+        if (serverActions) serverActions.hidden = !canEdit;
     } catch (e) {
         console.warn('Impossible de charger les paramètres torrents:', e);
     }

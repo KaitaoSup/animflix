@@ -9,11 +9,27 @@ import {
   deleteSession,
   updateUserAnilist,
   unlinkUserAnilist,
-  sanitizeUser
+  sanitizeUser,
+  getServerSetting,
+  setServerSetting
 } from '../../database.js';
+import crypto from 'crypto';
 import { createLoginLimiter, getClientIp, formatLockDelay } from '../utils/loginLimiter.js';
+import { createMediaTokens } from '../utils/access.js';
 
 const router = Router();
+
+// Jetons de lecture (AirPlay / Chromecast) : secret créé au premier démarrage et gardé dans la base,
+// pour que les jetons restent valides après un redémarrage du serveur
+function mediaTokenSecret() {
+  let secret = getServerSetting('media_token_secret', '');
+  if (!secret) {
+    secret = crypto.randomBytes(32).toString('hex');
+    setServerSetting('media_token_secret', secret);
+  }
+  return secret;
+}
+export const mediaTokens = createMediaTokens(mediaTokenSecret());
 
 // Anti brute-force sur /api/auth/login (par compte visé et par adresse IP)
 export const loginLimiter = createLoginLimiter();
@@ -144,10 +160,24 @@ router.get('/api/auth/me', (req, res) => {
   if (!req.user) {
     return res.json({ loggedIn: false });
   }
+  // Session connue par son jeton (en-tête) mais sans cookie : le reposer, sinon les flux vidéo
+  // (<video>, hls.js, sous-titres), qui n'envoient que les cookies, seraient refusés
+  if (parseCookies(req).animflix_session !== req.token) {
+    setSessionCookie(res, req.token);
+  }
   res.json({
     loggedIn: true,
     user: sanitizeUser(req.user)
   });
+});
+
+/**
+ * Jeton de lecture du compte connecté, ajouté par le lecteur aux URL de flux (paramètre `mt`)
+ */
+router.get('/api/auth/media-token', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!req.user) return res.status(401).json({ error: 'Non connecté.' });
+  res.json(mediaTokens.issue(req.user.id));
 });
 
 /**

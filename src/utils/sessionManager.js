@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { HLS_CACHE_DIR } from '../config/constants.js';
 import { logServerError } from '../services/errorLog.js';
+import { toHexInfoHash } from './network.js';
 
 // --- SUIVI ET ISOLATION DES SESSIONS CLIENTS ---
 export const activeClientFfmpegProcesses = new Map(); // key: clientId, value: ChildProcess
@@ -276,6 +277,16 @@ export function listActiveStreams(now = Date.now()) {
     list.push({ ...session.meta, clientId: session.clientId, playId: session.playId, kind: 'hls', lastAccess: session.lastAccess });
   }
   return list.sort((a, b) => b.startedAt - a.startedAt);
+}
+
+/**
+ * Torrent lu en ce moment par un AUTRE appareil (hash hexadécimal ou base32, comparés sous la même forme).
+ * Sert à ne pas retirer de TorrServer un torrent qu'un autre spectateur regarde encore.
+ */
+export function isTorrentStreamedByOthers(hash, exceptClientId = null) {
+  if (!hash) return false;
+  const target = toHexInfoHash(String(hash).toLowerCase());
+  return listActiveStreams().some(s => s.hash && s.clientId !== exceptClientId && toHexInfoHash(s.hash) === target);
 }
 
 /** Nombre de lectures du compte, hors celle de l'appareil qui demande (elle est remplacée) */

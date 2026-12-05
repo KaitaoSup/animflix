@@ -115,8 +115,16 @@
         const statusText = document.getElementById('status-text');
         if (playerStatus) playerStatus.style.display = 'block';
         if (statusText) {
-            statusText.innerHTML = `🛑 ${escapeHtml(notice?.message || "Lecture arrêtée par l'administrateur du serveur.")}` +
-                `<br><span style='font-size:13px; color:#ffa033;'>Votre position est enregistrée : vous pourrez reprendre plus tard.</span>`;
+            if (notice?.reason === 'auth') {
+                // Lecture refusée faute de compte (ni connecté, ni invité dans une salle « Regarder ensemble »)
+                const loginButton = typeof openAnimflixAuthModal === 'function'
+                    ? `<br><button type="button" class="btn-secondary" style="margin-top:10px;" onclick="openAnimflixAuthModal('login')">Se connecter</button>`
+                    : '';
+                statusText.innerHTML = `🔒 ${escapeHtml(notice.message)}` + loginButton;
+            } else {
+                statusText.innerHTML = `🛑 ${escapeHtml(notice?.message || "Lecture arrêtée par l'administrateur du serveur.")}` +
+                    `<br><span style='font-size:13px; color:#ffa033;'>Votre position est enregistrée : vous pourrez reprendre plus tard.</span>`;
+            }
         }
     }
 
@@ -302,6 +310,10 @@
 
         const playId = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         currentPlaySessionId = playId;
+        // Jeton de lecture dans l'URL : un écran AirPlay / Chromecast charge le flux sans notre cookie
+        const mediaToken = typeof ensureMediaToken === 'function' ? await ensureMediaToken() : null;
+        if (currentPlaySessionId !== playId) return; // autre lecture lancée pendant l'attente
+        const mediaTokenParam = mediaToken ? '&mt=' + encodeURIComponent(mediaToken) : '';
         if (typeof armSourceStallReport === 'function') armSourceStallReport(playId, magnet, currentActiveFileIndex);
 
         const clientId = getOrCreateClientId();
@@ -311,7 +323,8 @@
             let hlsUrl = `/api/hls/${encodeURIComponent(playId)}/index.m3u8?magnet=` + encodeURIComponent(magnet) +
                          `&fileIndex=` + encodeURIComponent(currentActiveFileIndex) +
                          `&clientId=` + encodeURIComponent(clientId) +
-                         `&title=` + encodeURIComponent(streamDisplayTitle(titre).slice(0, 140));
+                         `&title=` + encodeURIComponent(streamDisplayTitle(titre).slice(0, 140)) +
+                         mediaTokenParam;
 
             if (currentActiveAudioIndex !== null && currentActiveAudioIndex !== '') {
                 hlsUrl += '&audioIndex=' + encodeURIComponent(currentActiveAudioIndex);
@@ -342,9 +355,9 @@
                     video.play().catch(() => {});
                 });
                 hls.on(Hls.Events.ERROR, (event, data) => {
-                    // 503 : serveur saturé, 429 : limite du compte, 403 : appareil coupé par l'administrateur.
-                    // Inutile de laisser hls.js réessayer en boucle
-                    if (data && data.response && [403, 429, 503].includes(data.response.code)) {
+                    // 503 : serveur saturé, 429 : limite du compte, 403 : appareil coupé par l'administrateur,
+                    // 401 : connexion requise. Inutile de laisser hls.js réessayer en boucle
+                    if (data && data.response && [401, 403, 429, 503].includes(data.response.code)) {
                         if (streamTimeout) clearTimeout(streamTimeout);
                         destroyCurrentHlsInstance(false);
                         handleStreamCapacityError(playId, () => startStreamingInPlayer(magnet, titre, vlcUrl, currentActiveFileIndex, currentStreamOffset))
@@ -403,7 +416,8 @@
                          '&fileIndex=' + encodeURIComponent(currentActiveFileIndex) +
                          '&playId=' + encodeURIComponent(playId) +
                          '&clientId=' + encodeURIComponent(clientId) +
-                         '&title=' + encodeURIComponent(streamDisplayTitle(titre).slice(0, 140));
+                         '&title=' + encodeURIComponent(streamDisplayTitle(titre).slice(0, 140)) +
+                         mediaTokenParam;
 
             if (currentActiveAudioIndex !== null && currentActiveAudioIndex !== '') {
                 webUrl += '&audioIndex=' + encodeURIComponent(currentActiveAudioIndex);

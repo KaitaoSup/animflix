@@ -167,5 +167,11 @@ export function createPartyStore({ now = () => Date.now() } = {}) {
     return p.state;
   }
 
-  return { create, get, join, act, size: () => parties.size };
+  /** Membre connecté (flux d'événements ouvert) à la salle : sert de laissez-passer aux invités sans compte */
+  function hasMember(code, memberId) {
+    const p = isValidPartyCode(code) ? get(code) : null;
+    return !!(p && p.members.has(memberId));
+  }
+
+  return { create, get, join, act, hasMember, size: () => parties.size };
 }

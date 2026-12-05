@@ -7,9 +7,22 @@ import {
   listTorrents,
   preloadTorrentFile
 } from '../services/torrserverService.js';
-import { getTorrentHash } from '../utils/network.js';
+import { getTorrentHash, toHexInfoHash } from '../utils/network.js';
 import { parseFileIndex } from '../utils/params.js';
 import { logServerError } from '../services/errorLog.js';
+import { requireAdmin } from '../utils/admin.js';
+import { isTorrentStreamedByOthers } from '../utils/sessionManager.js';
+import { getDownloadManager } from '../services/downloadService.js';
+
+// Toutes ces routes passent d'abord par la garde d'accès aux flux (src/app.js, MEDIA_PATHS)
+
+/** Torrent en cours de copie sur le serveur (« Garder sur le serveur ») : le retirer casserait la copie */
+function isTorrentBeingDownloaded(hash) {
+  const target = toHexInfoHash(String(hash).toLowerCase());
+  const items = getDownloadManager()?.list() || [];
+  return items.some(i => i.status === 'downloading' &&
+    toHexInfoHash(String(i.id).split('_f')[0]) === target);
+}
 
 const router = Router();
 
@@ -34,6 +47,14 @@ router.post('/api/torrserver/drop', async (req, res) => {
   const torrentHash = hash || (magnet ? getTorrentHash(magnet) : null);
   if (!torrentHash) return res.status(400).json({ error: "Hash ou magnet manquant" });
 
+  // Appelé par le lecteur qu'on quitte : ne pas couper un autre spectateur du même torrent
+  // (ni une copie sur le serveur en cours), sinon n'importe qui interromprait la lecture des autres
+  const clientId = typeof req.query.clientId === 'string' ? req.query.clientId
+    : (typeof req.body?.clientId === 'string' ? req.body.clientId : null);
+  if (isTorrentStreamedByOthers(torrentHash, clientId) || isTorrentBeingDownloaded(torrentHash)) {
+    return res.json({ success: true, kept: true, message: 'Torrent encore utilisé : conservé dans TorrServer.' });
+  }
+
   try {
     const result = await dropTorrent(torrentHash);
     res.json(result);
@@ -51,7 +72,9 @@ router.post('/api/torrserver/preload', (req, res) => {
   res.status(202).json(preloadTorrentFile(magnet, parseFileIndex(req.body.fileIndex)));
 });
 
+// Purge globale (tous les torrents, toutes les sessions HLS, caches disque) : administrateur seulement
 router.post('/api/torrserver/clean', async (req, res) => {
+  if (!requireAdmin(req, res)) return;
   try {
     const result = await cleanTorrServerCache();
     res.json(result);
@@ -77,7 +100,9 @@ router.get('/api/torrserver/stats', async (req, res) => {
   }
 });
 
+// Liste de tout ce qui est ouvert dans TorrServer (ce que regardent les autres) : administrateur seulement
 router.get('/api/torrserver/status', async (req, res) => {
+  if (!requireAdmin(req, res)) return;
   try {
     const listRes = await listTorrents();
     const torrents = listRes.data || [];

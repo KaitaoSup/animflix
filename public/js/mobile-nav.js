@@ -95,7 +95,7 @@
                 items: [
                     { action: 'settings', icon: 'settings', label: 'Paramètres' },
                     { action: 'tv', icon: 'tv', label: 'Mode TV' },
-                    { action: 'cache', icon: 'clean', label: 'Purger le cache' },
+                    isAdmin && { action: 'cache', icon: 'clean', label: 'Purger le cache' },
                     pwaBtn && pwaBtn.style.display !== 'none' && { action: 'install', icon: 'install', label: "Installer l'app" }
                 ]
             }

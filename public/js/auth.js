@@ -18,6 +18,26 @@ function getAuthHeaders(extraHeaders = {}) {
     return headers;
 }
 
+// --- JETON DE LECTURE (AirPlay / Chromecast) ---
+// Ajouté aux URL de flux par le lecteur : l'écran distant charge la vidéo sans le cookie de session.
+// Valable 12 h côté serveur ; renouvelé ici une heure avant son expiration.
+let animflixMediaToken = null; // { token, expiresAt, userId }
+
+async function ensureMediaToken() {
+    if (!currentAnimflixUser) return null;
+    const t = animflixMediaToken;
+    if (t && t.userId === currentAnimflixUser.id && t.expiresAt - Date.now() > 60 * 60 * 1000) return t.token;
+    try {
+        const res = await fetch('/api/auth/media-token', { headers: getAuthHeaders(), credentials: 'include', cache: 'no-store' });
+        if (!res.ok) return null;
+        const data = await res.json();
+        animflixMediaToken = { token: data.token, expiresAt: data.expiresAt, userId: currentAnimflixUser.id };
+        return data.token;
+    } catch (e) {
+        return null;
+    }
+}
+
 // Initialisation de la session utilisateur au démarrage
 async function initAnimflixAuth() {
     try {
