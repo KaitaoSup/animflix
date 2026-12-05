@@ -60,7 +60,8 @@ function closeUiDialog(result) {
     resolve(result);
 }
 
-function openUiDialog({ title, message, okLabel = 'OK', cancelLabel = null, danger = false }) {
+// bodyHtml : contenu HTML déjà échappé par l'appelant (remplace message) ; wide : dialogue élargi
+function openUiDialog({ title, message, bodyHtml = null, okLabel = 'OK', cancelLabel = null, danger = false, wide = false }) {
     // Un seul dialogue à la fois : le précédent est considéré comme annulé
     if (activeUiDialog) closeUiDialog(false);
 
@@ -73,10 +74,13 @@ function openUiDialog({ title, message, okLabel = 'OK', cancelLabel = null, dang
         const titleId = 'uiDialogTitle';
         const msgId = 'uiDialogMessage';
         const messageHtml = escapeHtml(message || '').replace(/\n/g, '<br>');
+        const bodyBlock = bodyHtml !== null
+            ? `<div id="${msgId}" class="ui-dialog-message ui-dialog-body">${bodyHtml}</div>`
+            : `<p id="${msgId}" class="ui-dialog-message">${messageHtml}</p>`;
         overlay.innerHTML = `
-            <div class="ui-dialog" role="${cancelLabel ? 'alertdialog' : 'dialog'}" aria-modal="true" aria-labelledby="${titleId}" aria-describedby="${msgId}">
+            <div class="ui-dialog ${wide ? 'ui-dialog-wide' : ''}" role="${cancelLabel ? 'alertdialog' : 'dialog'}" aria-modal="true" aria-labelledby="${titleId}" aria-describedby="${msgId}">
                 <h3 id="${titleId}" class="ui-dialog-title">${escapeHtml(title || 'Animflix')}</h3>
-                <p id="${msgId}" class="ui-dialog-message">${messageHtml}</p>
+                ${bodyBlock}
                 <div class="ui-dialog-actions">
                     ${cancelLabel ? `<button type="button" class="btn-secondary ui-dialog-cancel">${escapeHtml(cancelLabel)}</button>` : ''}
                     <button type="button" class="ui-dialog-ok ${danger ? 'ui-dialog-danger' : ''}">${escapeHtml(okLabel)}</button>

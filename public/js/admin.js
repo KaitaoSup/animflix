@@ -308,7 +308,7 @@ function renderAdminErrors(data) {
             <div class="admin-error-toolbar">
                 <div class="admin-error-chips">${chips}</div>
                 <div class="admin-error-actions">
-                    <button type="button" class="btn-sub-style" onclick="loadAdminErrors()">🔄</button>
+                    <button type="button" class="btn-sub-style" onclick="loadAdminErrors()" title="Actualiser le journal" aria-label="Actualiser le journal">🔄</button>
                     <button type="button" class="btn-sub-style" onclick="clearAdminErrors()" ${rows ? '' : 'disabled'}>🗑️ Vider</button>
                 </div>
             </div>

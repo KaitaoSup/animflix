@@ -11,16 +11,9 @@
     const PHONE_QUERY = window.matchMedia('(max-width: 680px)');
     const PRIMARY_TABS = ['home', 'discover', 'schedule', 'history'];
 
-    const ICONS = {
-        home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
-        discover: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
-        schedule: '<rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',
-        history: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
-        more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'
-    };
-
+    // Icônes communes avec les onglets desktop (js/icons.js)
     function icon(name) {
-        return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+        return uiIcon(name, 'm-tab-icon');
     }
 
     function isShown(id) {
@@ -90,20 +83,20 @@
             {
                 title: 'Ma bibliothèque',
                 items: [
-                    { tab: 'anilist', icon: '🍿', label: hasAnilist ? 'AniList en cours' : 'Connexion AniList', badge: hasAnilist ? anilistCount : 0 },
-                    { tab: 'favorites', icon: '❤️', label: 'Favoris', badge: favCount },
-                    loggedIn && { tab: 'downloads', icon: '💾', label: 'Sur le serveur', badge: keptCount },
-                    { tab: 'stats', icon: '📊', label: 'Statistiques' },
-                    isAdmin && { tab: 'admin', icon: '🛠️', label: 'Serveur' }
+                    { tab: 'anilist', icon: hasAnilist ? 'anilist' : 'cloud', label: hasAnilist ? 'AniList en cours' : 'Connexion AniList', badge: hasAnilist ? anilistCount : 0 },
+                    { tab: 'favorites', icon: 'favorites', label: 'Favoris', badge: favCount },
+                    loggedIn && { tab: 'downloads', icon: 'downloads', label: 'Sur le serveur', badge: keptCount },
+                    { tab: 'stats', icon: 'stats', label: 'Statistiques' },
+                    isAdmin && { tab: 'admin', icon: 'admin', label: 'Serveur' }
                 ]
             },
             {
                 title: 'Application',
                 items: [
-                    { action: 'settings', icon: '⚙️', label: 'Paramètres' },
-                    { action: 'tv', icon: '📺', label: 'Mode TV' },
-                    { action: 'cache', icon: '🧹', label: 'Purger le cache' },
-                    pwaBtn && pwaBtn.style.display !== 'none' && { action: 'install', icon: '📲', label: "Installer l'app" }
+                    { action: 'settings', icon: 'settings', label: 'Paramètres' },
+                    { action: 'tv', icon: 'tv', label: 'Mode TV' },
+                    { action: 'cache', icon: 'clean', label: 'Purger le cache' },
+                    pwaBtn && pwaBtn.style.display !== 'none' && { action: 'install', icon: 'install', label: "Installer l'app" }
                 ]
             }
         ];
@@ -114,7 +107,7 @@
             <div class="m-sheet-grid">
                 ${sec.items.filter(Boolean).map(it => `
                     <button type="button" class="m-sheet-item ${it.tab && it.tab === current ? 'active' : ''}" ${it.tab ? `data-tab="${it.tab}"` : `data-action="${it.action}"`}>
-                        <span class="m-sheet-item-icon" aria-hidden="true">${it.icon}</span>
+                        <span class="m-sheet-item-icon" aria-hidden="true">${uiIcon(it.icon)}</span>
                         <span>${it.label}</span>
                         ${it.badge ? `<span class="m-sheet-item-badge">${Number(it.badge)}</span>` : ''}
                     </button>

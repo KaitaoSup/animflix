@@ -314,7 +314,7 @@ function renderDownloadCard(item) {
                     ` : ''}
                     ${item.status === 'error' ? `<button type="button" class="btn-secondary" onclick="retryServerDownload(${idArg})">🔁 Réessayer</button>` : ''}
                     ${item.mediaId ? `<button type="button" class="btn-secondary" onclick="openAnimePage(${Number(item.mediaId)})" title="Ouvrir la fiche de l'anime">📺 Fiche</button>` : ''}
-                    <button type="button" class="btn-secondary dl-btn-delete" onclick="deleteServerDownload(${idArg})" title="Supprimer du serveur">🗑️</button>
+                    <button type="button" class="btn-secondary dl-btn-delete" onclick="deleteServerDownload(${idArg})" title="Supprimer du serveur" aria-label="Supprimer du serveur">🗑️</button>
                 </div>
             </div>
         </div>`;

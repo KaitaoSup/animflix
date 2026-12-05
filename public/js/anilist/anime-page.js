@@ -54,6 +54,15 @@
                     coverImage { extraLarge large medium color }
                     nextAiringEpisode { episode airingAt timeUntilAiring }
                     streamingEpisodes { title thumbnail }
+                    studios(isMain: true) { nodes { id name } }
+                    trailer { id site }
+                    characters(sort: [ROLE, RELEVANCE, ID], perPage: 12) {
+                        edges {
+                            role
+                            node { id name { userPreferred full } image { medium } }
+                            voiceActors(language: JAPANESE, sort: [RELEVANCE, ID]) { id name { userPreferred full } }
+                        }
+                    }
                     relations {
                         edges {
                             relationType
@@ -600,6 +609,73 @@
         return `${ranges}<div class="anime-ep-grid" id="animeEpGrid">${tiles}</div>`;
     }
 
+    // --- STUDIO, PERSONNAGES & BANDE-ANNONCE ---
+
+    const CHARACTER_ROLE_LABELS = { MAIN: 'Principal', SUPPORTING: 'Secondaire', BACKGROUND: 'Figurant' };
+
+    function animeStudioNames(media) {
+        const seen = new Set();
+        return (media.studios?.nodes || [])
+            .map(n => (n?.name || '').trim())
+            .filter(name => name && !seen.has(name) && seen.add(name))
+            .slice(0, 2);
+    }
+
+    // Bande-annonce intégrable (YouTube sans cookies ou Dailymotion), null sinon
+    function animeTrailerEmbedUrl(media) {
+        const t = media.trailer;
+        if (!t || !t.id || !/^[A-Za-z0-9_-]{4,40}$/.test(t.id)) return null;
+        if (t.site === 'youtube') return `https://www.youtube-nocookie.com/embed/${t.id}?autoplay=1&rel=0`;
+        if (t.site === 'dailymotion') return `https://www.dailymotion.com/embed/video/${t.id}?autoplay=1`;
+        return null;
+    }
+
+    function openAnimeTrailer() {
+        const media = animePageState.media;
+        const url = media && animeTrailerEmbedUrl(media);
+        if (!url) return;
+        const title = animeDisplayTitle(media);
+        openUiDialog({
+            title: `Bande-annonce · ${title}`,
+            bodyHtml: `
+                <div class="anime-trailer-frame">
+                    <iframe src="${escapeHtml(url)}" title="Bande-annonce de ${escapeHtml(title)}"
+                        allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen
+                        referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                </div>`,
+            okLabel: 'Fermer',
+            wide: true
+        });
+        // Retour arrière / changement de vue : la vidéo ne doit pas continuer par-dessus
+        window.addEventListener('hashchange', () => {
+            if (isUiDialogOpen() && document.querySelector('.ui-dialog .anime-trailer-frame')) cancelUiDialog();
+        }, { once: true });
+    }
+
+    function renderCharacters(media) {
+        const edges = (media.characters?.edges || []).filter(e => e?.node?.name);
+        if (!edges.length) return '';
+        return `
+            <section class="anime-section">
+                <h2 class="anime-section-title">Personnages</h2>
+                <div class="anime-characters">
+                    ${edges.map(e => {
+                        const name = e.node.name.userPreferred || e.node.name.full || '';
+                        const va = e.voiceActors?.[0];
+                        const vaName = va ? (va.name?.userPreferred || va.name?.full || '') : '';
+                        const img = e.node.image?.medium || posterFallback(name);
+                        return `
+                            <div class="anime-character">
+                                <img src="${escapeHtml(img)}" alt="" loading="lazy" ${posterOnErrorAttr(name)}>
+                                <span class="anime-character-role">${escapeHtml(CHARACTER_ROLE_LABELS[e.role] || '')}</span>
+                                <span class="anime-character-name">${escapeHtml(name)}</span>
+                                ${vaName ? `<span class="anime-character-va" title="Doublage japonais">🎙 ${escapeHtml(vaName)}</span>` : ''}
+                            </div>`;
+                    }).join('')}
+                </div>
+            </section>`;
+    }
+
     function renderRelations(media) {
         const edges = (media.relations?.edges || []).filter(e => e.node?.type === 'ANIME' && RELATION_LABELS[e.relationType]);
         if (!edges.length) return '';
@@ -721,6 +797,8 @@
         const typeSel = document.getElementById('searchType');
         const typeOptions = typeSel ? Array.from(typeSel.options).map(o =>
             `<option value="${escapeHtml(o.value)}" ${o.value === typeSel.value ? 'selected' : ''}>${escapeHtml(o.textContent)}</option>`).join('') : '';
+        const studios = animeStudioNames(media);
+        const hasTrailer = !!animeTrailerEmbedUrl(media);
         const progressLabel = model.progress > 0 ? `<span class="anime-progress-pill">AniList : ${model.progress}${model.total ? ' / ' + model.total : ''}</span>` : '';
 
         // Couleur de l'affiche (AniList) pour toute la fiche : boutons, halo, tuiles (réglable dans Paramètres)
@@ -741,6 +819,7 @@
                                 ${media.format ? `<span class="detail-badge">${escapeHtml(FORMAT_LABELS[media.format] || media.format)}</span>` : ''}
                                 ${seasonLabel ? `<span class="detail-badge">${escapeHtml(String(seasonLabel))}</span>` : ''}
                                 ${epCountLabel ? `<span class="detail-badge">${escapeHtml(epCountLabel)}</span>` : ''}
+                                ${studios.length ? `<span class="detail-badge anime-studio-badge" title="Studio d'animation">${escapeHtml(studios.join(' · '))}</span>` : ''}
                                 ${media.averageScore ? `<span class="detail-badge badge-rating-detail">⭐ ${(media.averageScore / 10).toFixed(1)}</span>` : ''}
                                 ${media.status ? `<span class="detail-badge anime-status-${String(media.status).toLowerCase()}">${escapeHtml(STATUS_LABELS[media.status] || media.status)}</span>` : ''}
                                 ${progressLabel}
@@ -762,6 +841,7 @@
                                 <button type="button" class="btn-favorite-toggle ${isFav ? 'active' : ''}" onclick="toggleAnimePageFavorite()" aria-pressed="${isFav}">
                                     ${isFav ? '❤️ Dans mes favoris' : '🤍 Favori'}
                                 </button>
+                                ${hasTrailer ? `<button type="button" class="btn-secondary btn-anime-trailer" onclick="openAnimeTrailer()">▶ Bande-annonce</button>` : ''}
                                 <a class="btn-secondary btn-anime-anilist" href="https://anilist.co/anime/${Number(media.id)}" target="_blank" rel="noopener" title="Ouvrir la fiche de cet anime sur AniList">
                                     ↗ Fiche AniList
                                 </a>
@@ -788,6 +868,8 @@
                     </div>
                     ${renderEpisodesSection(model)}
                 </section>
+
+                ${renderCharacters(media)}
 
                 ${renderRelations(media)}
 
@@ -1364,6 +1446,7 @@
     window.pickRecommendations = pickRecommendations;
     window.getCurrentAnimePageMedia = () => animePageState.media;
     window.animeCoverBackTransition = animeCoverBackTransition;
+    window.openAnimeTrailer = openAnimeTrailer;
     // Option « couleurs de l'affiche » changée dans les Paramètres : la fiche ouverte suit tout de suite
     window.refreshAnimePageAccent = () => {
         const page = document.querySelector('#animeView .anime-page');

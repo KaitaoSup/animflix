@@ -189,9 +189,9 @@
                 <!-- ACTIONS RAPIDES DE TRACKING -->
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                     <div class="anilist-stepper">
-                        <button class="anilist-btn-step" onclick="changeAnilistProgress(-1)" ${currentProgress <= 0 ? 'disabled' : ''} title="Épisode précédent">-</button>
+                        <button class="anilist-btn-step" onclick="changeAnilistProgress(-1)" ${currentProgress <= 0 ? 'disabled' : ''} title="Épisode précédent" aria-label="Reculer la progression d'un épisode">-</button>
                         <span style="font-weight: 700; font-size: 14px; min-width: 24px; text-align: center;">${currentProgress}</span>
-                        <button class="anilist-btn-step" onclick="changeAnilistProgress(1)" ${(totalEpisodes && currentProgress >= totalEpisodes) ? 'disabled' : ''} title="Épisode suivant">+</button>
+                        <button class="anilist-btn-step" onclick="changeAnilistProgress(1)" ${(totalEpisodes && currentProgress >= totalEpisodes) ? 'disabled' : ''} title="Épisode suivant" aria-label="Avancer la progression d'un épisode">+</button>
                     </div>
 
                     <button onclick="setAnilistProgress(${currentDetectedEpisode})" class="btn-anilist-quick-ep ${isCurrentEpWatched ? 'synced' : ''}" title="Mettre à jour au numéro de l'épisode en cours">
@@ -478,5 +478,9 @@
     window.watchScheduleEpisode = watchScheduleEpisode;
     window.onDiscoverFilterChange = onDiscoverFilterChange;
     window.resetDiscoverFilters = resetDiscoverFilters;
+    window.stepDiscoverSeason = stepDiscoverSeason;
+    window.resetDiscoverSeason = resetDiscoverSeason;
+    window.loadMoreDiscover = loadMoreDiscover;
+    window.showAllDiscover = showAllDiscover;
 
 

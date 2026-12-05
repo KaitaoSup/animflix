@@ -24,7 +24,7 @@
 
     const DISCOVER_SORTS = [
         { id: 'trending', label: '🔥 Tendances', desc: 'Les plus discutés cette semaine' },
-        { id: 'season', label: '🌸 Saison en cours', desc: 'Sorties populaires de la saison' },
+        { id: 'season', label: '🌸 Par saison', desc: 'Sorties populaires d’une saison (en cours, passée ou à venir)' },
         { id: 'score', label: '⭐ Les mieux notés', desc: 'Classés par note moyenne' },
         { id: 'popular', label: '👑 Plus populaires', desc: 'Tous les temps' }
     ];
@@ -40,6 +40,16 @@
     let currentDiscoverFormat = 'all';
     let currentDiscoverSort = 'trending';
     let currentDiscoverSearch = '';
+    let currentDiscoverSeasonSel = null; // { season, seasonYear } choisi, null = saison en cours
+    let discoverShowAll = false;         // « Voir tout » sur les tendances : liste paginée sans filtre
+
+    // Pagination de la vue filtrée (« Charger plus » + chargement au défilement)
+    const DISCOVER_PAGE_SIZE = 24;
+    let discoverPage = 1;
+    let discoverHasNext = false;
+    let discoverLoadingMore = false;
+    let discoverRequestId = 0;          // ignore les réponses d'une ancienne sélection
+    let discoverLoadMoreObserver = null;
 
     let currentSelectedScheduleDay = null; // 0 (Lundi) à 6 (Dimanche)
     let cachedWeekDayBuckets = null; // 7 tableaux pour chaque jour
@@ -60,6 +70,68 @@
         } else {
             return { season: 'FALL', seasonYear: year, labelFr: `Automne ${year}` };
         }
+    }
+
+    const SEASON_ORDER = ['WINTER', 'SPRING', 'SUMMER', 'FALL'];
+    const SEASON_LABELS_FR = { WINTER: 'Hiver', SPRING: 'Printemps', SUMMER: 'Été', FALL: 'Automne' };
+    const DISCOVER_MIN_YEAR = 1970;
+
+    function seasonIndex(sel) {
+        return sel.seasonYear * 4 + SEASON_ORDER.indexOf(sel.season);
+    }
+
+    function seasonFromIndex(idx) {
+        return { season: SEASON_ORDER[((idx % 4) + 4) % 4], seasonYear: Math.floor(idx / 4) };
+    }
+
+    function seasonLabelFr(sel) {
+        return `${SEASON_LABELS_FR[sel.season] || sel.season} ${sel.seasonYear}`;
+    }
+
+    function getSelectedDiscoverSeason() {
+        return currentDiscoverSeasonSel || getCurrentAnimeSeasonInfo();
+    }
+
+    // Bornes du sélecteur : de l'hiver 1970 à la saison qui suit la saison en cours (annonces)
+    function discoverSeasonBounds() {
+        const cur = seasonIndex(getCurrentAnimeSeasonInfo());
+        return { min: DISCOVER_MIN_YEAR * 4, max: cur + 1, current: cur };
+    }
+
+    function stepDiscoverSeason(delta) {
+        const { min, max, current } = discoverSeasonBounds();
+        const next = Math.min(max, Math.max(min, seasonIndex(getSelectedDiscoverSeason()) + delta));
+        currentDiscoverSeasonSel = next === current ? null : seasonFromIndex(next);
+        onDiscoverFilterChange('sort', 'season');
+    }
+
+    function resetDiscoverSeason() {
+        currentDiscoverSeasonSel = null;
+        onDiscoverFilterChange('sort', 'season');
+    }
+
+    function isDiscoverDefaultView() {
+        return currentDiscoverGenre === 'all' && currentDiscoverFormat === 'all' &&
+            currentDiscoverSort === 'trending' && !currentDiscoverSearch && !discoverShowAll;
+    }
+
+    function renderDiscoverSeasonStepperHtml() {
+        if (currentDiscoverSort !== 'season') return '';
+        const sel = getSelectedDiscoverSeason();
+        const { min, max, current } = discoverSeasonBounds();
+        const idx = seasonIndex(sel);
+        const tag = idx === current ? 'En cours' : (idx > current ? 'À venir' : '');
+        return `
+            <div class="discover-season-stepper" role="group" aria-label="Choix de la saison">
+                <button type="button" class="discover-season-arrow" onclick="stepDiscoverSeason(-1)" ${idx <= min ? 'disabled' : ''} aria-label="Saison précédente" title="Saison précédente">‹</button>
+                <span class="discover-season-label" aria-live="polite">
+                    ${escapeHtml(seasonLabelFr(sel))}
+                    ${tag ? `<span class="discover-season-tag">${tag}</span>` : ''}
+                </span>
+                <button type="button" class="discover-season-arrow" onclick="stepDiscoverSeason(1)" ${idx >= max ? 'disabled' : ''} aria-label="Saison suivante" title="Saison suivante">›</button>
+                <button type="button" class="discover-season-arrow discover-season-arrow-wide" onclick="stepDiscoverSeason(-4)" ${idx - 4 < min ? 'disabled' : ''} title="Même saison, année précédente">− 1 an</button>
+                ${idx !== current ? `<button type="button" class="discover-season-today" onclick="resetDiscoverSeason()">Saison en cours</button>` : ''}
+            </div>`;
     }
 
     function formatTimeUntilAiring(seconds) {
@@ -98,30 +170,32 @@
                 <div class="discover-filters-main-row">
                     <div class="discover-sort-pills">
                         ${DISCOVER_SORTS.map(s => `
-                            <button type="button" class="discover-sort-pill ${currentDiscoverSort === s.id ? 'active' : ''}" onclick="onDiscoverFilterChange('sort', '${s.id}')" title="${s.desc}">
+                            <button type="button" class="discover-sort-pill ${currentDiscoverSort === s.id ? 'active' : ''}" onclick="onDiscoverFilterChange('sort', '${s.id}')" title="${s.desc}" aria-pressed="${currentDiscoverSort === s.id}">
                                 ${s.label}
                             </button>
                         `).join('')}
                     </div>
                     <div class="discover-filters-right">
-                        <select class="discover-format-select" onchange="onDiscoverFilterChange('format', this.value)" title="Filtrer par format vidéo">
+                        <select class="discover-format-select" aria-label="Format" onchange="onDiscoverFilterChange('format', this.value)" title="Filtrer par format vidéo">
                             ${DISCOVER_FORMATS.map(f => `
                                 <option value="${f.id}" ${currentDiscoverFormat === f.id ? 'selected' : ''}>${f.label}</option>
                             `).join('')}
                         </select>
                         <div class="discover-search-box">
-                            <input type="text" id="discoverSearchInput" placeholder="Rechercher par titre..." value="${escapeHtml(currentDiscoverSearch)}" onkeypress="if(event.key === 'Enter') onDiscoverFilterChange('search', this.value)">
-                            <button type="button" onclick="onDiscoverFilterChange('search', document.getElementById('discoverSearchInput')?.value || '')" title="Lancer la recherche">🔍</button>
+                            <input type="text" id="discoverSearchInput" placeholder="Rechercher par titre..." aria-label="Rechercher dans la découverte" value="${escapeHtml(currentDiscoverSearch)}" onkeypress="if(event.key === 'Enter') onDiscoverFilterChange('search', this.value)">
+                            <button type="button" onclick="onDiscoverFilterChange('search', document.getElementById('discoverSearchInput')?.value || '')" title="Lancer la recherche" aria-label="Lancer la recherche">🔍</button>
                         </div>
                     </div>
                 </div>
+
+                ${renderDiscoverSeasonStepperHtml()}
 
                 <!-- Ligne 2 : Chips des genres -->
                 <div class="discover-genres-bar">
                     <span class="discover-genres-label">Genres :</span>
                     <div class="discover-genres-scroll">
                         ${DISCOVER_GENRES.map(g => `
-                            <button type="button" class="discover-genre-chip ${currentDiscoverGenre === g.id ? 'active' : ''}" onclick="onDiscoverFilterChange('genre', '${g.id}')">
+                            <button type="button" class="discover-genre-chip ${currentDiscoverGenre === g.id ? 'active' : ''}" onclick="onDiscoverFilterChange('genre', '${g.id}')" aria-pressed="${currentDiscoverGenre === g.id}">
                                 ${g.label}
                             </button>
                         `).join('')}
@@ -132,7 +206,7 @@
     }
 
     async function fetchFilteredDiscover(page = 1) {
-        const seasonInfo = getCurrentAnimeSeasonInfo();
+        const seasonInfo = getSelectedDiscoverSeason();
         const sortMap = {
             trending: ['TRENDING_DESC'],
             season: ['POPULARITY_DESC'],
@@ -142,7 +216,7 @@
 
         const variables = {
             page: page,
-            perPage: 24,
+            perPage: DISCOVER_PAGE_SIZE,
             genre: currentDiscoverGenre !== 'all' ? currentDiscoverGenre : undefined,
             format: currentDiscoverFormat !== 'all' ? currentDiscoverFormat : undefined,
             sort: sortMap[currentDiscoverSort] || ['TRENDING_DESC'],
@@ -154,6 +228,9 @@
         const query = `
             query ($page: Int, $perPage: Int, $genre: String, $format: MediaFormat, $sort: [MediaSort], $season: MediaSeason, $seasonYear: Int, $search: String) {
                 Page(page: $page, perPage: $perPage) {
+                    pageInfo {
+                        hasNextPage
+                    }
                     media(type: ANIME, genre: $genre, format: $format, sort: $sort, season: $season, seasonYear: $seasonYear, search: $search, isAdult: false) {
                         id
                         title {
@@ -180,7 +257,11 @@
         `;
 
         const data = await callAnilistGraphQL(query, variables);
-        return data?.Page?.media || [];
+        const media = data?.Page?.media || [];
+        return {
+            media,
+            hasNext: !!data?.Page?.pageInfo?.hasNextPage && media.length > 0
+        };
     }
 
     async function onDiscoverFilterChange(type, value) {
@@ -189,56 +270,145 @@
         if (type === 'format') currentDiscoverFormat = value;
         if (type === 'search') currentDiscoverSearch = value || '';
 
-        const isDefault = (currentDiscoverGenre === 'all' && currentDiscoverFormat === 'all' && currentDiscoverSort === 'trending' && !currentDiscoverSearch);
-
-        if (isDefault) {
+        if (isDiscoverDefaultView()) {
             renderDiscoverTabHtml();
             return;
         }
 
-        const resultsArea = document.getElementById('discoverResultsSection');
         const filtersArea = document.querySelector('.discover-filters-container');
         if (filtersArea) {
             filtersArea.outerHTML = renderDiscoverFilterBarHtml();
         }
+        await loadFilteredDiscoverResults();
+    }
 
-        if (resultsArea) {
-            resultsArea.innerHTML = `
-                ${renderSkeletonGrid(12, 'Recherche des animes filtrés…')}
-            `;
+    function discoverSelectionTitle() {
+        if (currentDiscoverSearch) return `🔍 « ${escapeHtml(currentDiscoverSearch)} »`;
+        if (currentDiscoverSort === 'season') return `🌸 ${escapeHtml(seasonLabelFr(getSelectedDiscoverSeason()))}`;
+        if (currentDiscoverSort === 'score') return '⭐ Les mieux notés';
+        if (currentDiscoverSort === 'popular') return '👑 Les plus populaires';
+        if (discoverShowAll && currentDiscoverGenre === 'all' && currentDiscoverFormat === 'all') return '🔥 Tendances du moment';
+        return '✨ Sélection personnalisée';
+    }
+
+    // pageInfo.total d'AniList est plafonné et peu fiable : on n'affiche que ce qui est chargé
+    function discoverCountLabel(shown) {
+        if (!shown) return 'Aucun résultat';
+        return `${shown} anime${shown > 1 ? 's' : ''}`;
+    }
+
+    function renderDiscoverLoadMoreHtml() {
+        if (!discoverHasNext) return '';
+        return `
+            <div class="discover-load-more">
+                <button type="button" class="btn-secondary discover-load-more-btn" onclick="loadMoreDiscover()" ${discoverLoadingMore ? 'disabled aria-busy="true"' : ''}>
+                    ${discoverLoadingMore ? 'Chargement…' : 'Charger plus'}
+                </button>
+            </div>`;
+    }
+
+    // Charge automatiquement la page suivante quand le bouton approche de l'écran
+    // (le bouton reste utilisable à la télécommande et sans IntersectionObserver)
+    function observeDiscoverLoadMore() {
+        if (discoverLoadMoreObserver) {
+            discoverLoadMoreObserver.disconnect();
+            discoverLoadMoreObserver = null;
         }
+        const btn = document.querySelector('#discoverResultsSection .discover-load-more-btn');
+        if (!btn || !('IntersectionObserver' in window)) return;
+        discoverLoadMoreObserver = new IntersectionObserver((entries) => {
+            if (entries.some(en => en.isIntersecting)) loadMoreDiscover();
+        }, { rootMargin: '600px 0px' });
+        discoverLoadMoreObserver.observe(btn);
+    }
+
+    function refreshDiscoverFooter(shown) {
+        const section = document.querySelector('#discoverResultsSection .discover-section');
+        if (!section) return;
+        const footer = section.querySelector('.discover-load-more-slot');
+        if (footer) footer.innerHTML = renderDiscoverLoadMoreHtml();
+        const count = section.querySelector('.discover-section-subtitle');
+        if (count) count.textContent = discoverCountLabel(shown);
+        observeDiscoverLoadMore();
+    }
+
+    async function loadFilteredDiscoverResults() {
+        const resultsArea = document.getElementById('discoverResultsSection');
+        if (!resultsArea) return;
+        const requestId = ++discoverRequestId;
+        discoverPage = 1;
+        discoverHasNext = false;
+        discoverLoadingMore = false;
+        resultsArea.innerHTML = renderSkeletonGrid(12, 'Recherche des animes filtrés…');
 
         try {
-            const list = await fetchFilteredDiscover();
-            if (resultsArea) {
-                resultsArea.innerHTML = `
-                    <div class="discover-section">
-                        <div class="discover-section-header">
-                            <h3 class="discover-section-title">
-                                <span>✨ Sélection personnalisée</span>
-                                <span class="discover-section-subtitle">${list.length} anime(s) trouvé(s)</span>
-                            </h3>
-                            <button type="button" class="btn-reset-filters" onclick="resetDiscoverFilters()" title="Réinitialiser les filtres">
-                                ✕ Réinitialiser
-                            </button>
-                        </div>
-                        <div class="grid">
-                            ${renderDiscoverCards(list)}
-                        </div>
+            const { media, hasNext } = await fetchFilteredDiscover(1);
+            if (requestId !== discoverRequestId) return;
+            discoverHasNext = hasNext;
+            resultsArea.innerHTML = `
+                <div class="discover-section">
+                    <div class="discover-section-header">
+                        <h3 class="discover-section-title">
+                            <span>${discoverSelectionTitle()}</span>
+                            <span class="discover-section-subtitle">${discoverCountLabel(media.length)}</span>
+                        </h3>
+                        <button type="button" class="btn-reset-filters" onclick="resetDiscoverFilters()" title="Revenir à la découverte">
+                            ✕ Réinitialiser
+                        </button>
                     </div>
-                `;
-            }
+                    <div class="grid">
+                        ${renderDiscoverCards(media)}
+                    </div>
+                    <div class="discover-load-more-slot">${renderDiscoverLoadMoreHtml()}</div>
+                </div>
+            `;
+            observeDiscoverLoadMore();
         } catch (e) {
-            if (resultsArea) {
-                resultsArea.innerHTML = `
-                    <div class="empty-state" style="padding: 50px 20px; color: var(--danger);">
-                        Erreur chargement des résultats : ${escapeHtml(e.message)}
-                        <br><br>
-                        <button class="btn-refresh-watching" onclick="resetDiscoverFilters()">Réinitialiser</button>
-                    </div>
-                `;
+            if (requestId !== discoverRequestId) return;
+            resultsArea.innerHTML = `
+                <div class="empty-state" style="padding: 50px 20px; color: var(--danger);">
+                    Erreur chargement des résultats : ${escapeHtml(e.message)}
+                    <br><br>
+                    <button class="btn-refresh-watching" onclick="resetDiscoverFilters()">Réinitialiser</button>
+                </div>
+            `;
+        }
+    }
+
+    async function loadMoreDiscover() {
+        if (!discoverHasNext || discoverLoadingMore) return;
+        const grid = document.querySelector('#discoverResultsSection .discover-section .grid');
+        if (!grid) return;
+        const requestId = discoverRequestId;
+        discoverLoadingMore = true;
+        refreshDiscoverFooter(grid.querySelectorAll('.discover-card').length);
+
+        try {
+            const { media, hasNext } = await fetchFilteredDiscover(discoverPage + 1);
+            if (requestId !== discoverRequestId || !grid.isConnected) return;
+            discoverPage += 1;
+            discoverHasNext = hasNext;
+            if (media.length) grid.insertAdjacentHTML('beforeend', renderDiscoverCards(media));
+        } catch (e) {
+            if (requestId !== discoverRequestId) return;
+            showToast(`⚠️ Impossible de charger la suite : ${e.message || 'erreur réseau'}`);
+        } finally {
+            if (requestId === discoverRequestId) {
+                discoverLoadingMore = false;
+                if (grid.isConnected) refreshDiscoverFooter(grid.querySelectorAll('.discover-card').length);
             }
         }
+    }
+
+    // Boutons « Voir tout » des sections de l'accueil Découverte
+    function showAllDiscover(kind) {
+        if (kind === 'season') {
+            currentDiscoverSeasonSel = null;
+            onDiscoverFilterChange('sort', 'season');
+            return;
+        }
+        discoverShowAll = true;
+        onDiscoverFilterChange('sort', 'trending');
     }
 
     function resetDiscoverFilters() {
@@ -246,6 +416,8 @@
         currentDiscoverFormat = 'all';
         currentDiscoverSort = 'trending';
         currentDiscoverSearch = '';
+        currentDiscoverSeasonSel = null;
+        discoverShowAll = false;
         renderDiscoverTabHtml();
     }
 
@@ -338,6 +510,7 @@
                                 <span>🔥 Tendances du moment</span>
                                 <span class="discover-section-subtitle">Les séries les plus populaires cette semaine</span>
                             </h3>
+                            <button type="button" class="discover-see-all" onclick="showAllDiscover('trending')">Voir tout ›</button>
                         </div>
                         <div class="grid">
                             ${renderDiscoverCards(trendingList)}
@@ -350,6 +523,7 @@
                                 <span>🌸 Saison en cours (${seasonInfo.labelFr})</span>
                                 <span class="discover-section-subtitle">Les sorties populaires de la saison</span>
                             </h3>
+                            <button type="button" class="discover-see-all" onclick="showAllDiscover('season')">Voir tout ›</button>
                         </div>
                         <div class="grid">
                             ${renderDiscoverCards(seasonList)}
@@ -364,10 +538,8 @@
         const targetContainer = container || document.getElementById('homeTabContent');
         if (!targetContainer) return;
 
-        const isDefault = (currentDiscoverGenre === 'all' && currentDiscoverFormat === 'all' && currentDiscoverSort === 'trending' && !currentDiscoverSearch);
-
         // Si des filtres personnalisés sont actifs, charger la vue filtrée
-        if (!isDefault) {
+        if (!isDiscoverDefaultView()) {
             targetContainer.innerHTML = `
                 <div class="discover-container">
                     <div class="discover-top-banner">
@@ -380,7 +552,7 @@
                     <div id="discoverResultsSection"></div>
                 </div>
             `;
-            renderFilteredDiscoverView();
+            loadFilteredDiscoverResults();
             return;
         }
 

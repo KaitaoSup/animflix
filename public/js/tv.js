@@ -133,9 +133,11 @@
             if (isTvModeActive) {
                 btn.classList.add('active');
                 btn.title = "Mode TV Actif (Cliquer pour désactiver)";
+                btn.setAttribute('aria-pressed', 'true');
             } else {
                 btn.classList.remove('active');
                 btn.title = "Activer le Mode Téléviseur (10-foot UI)";
+                btn.setAttribute('aria-pressed', 'false');
             }
         }
 
@@ -245,6 +247,10 @@
             '#anilistNavContainer a',
             '.home-tab-btn',
             '.filter-chip',
+            '.discover-filters-container button',
+            '.discover-filters-container select',
+            '.discover-see-all',
+            '.discover-load-more-btn',
             '#searchSortSelect',
             '.card',
             '.calendar-card',

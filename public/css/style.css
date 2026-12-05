@@ -648,6 +648,17 @@
             border-color: var(--primary);
             box-shadow: 0 4px 14px rgba(var(--primary-rgb), 0.4);
         }
+        .ui-icon {
+            width: 1.15em;
+            height: 1.15em;
+            flex-shrink: 0;
+        }
+        .home-tab-btn .ui-icon { width: 17px; height: 17px; opacity: 0.85; }
+        .home-tab-btn.active .ui-icon { opacity: 1; }
+        .btn-settings-nav .ui-icon,
+        .btn-tv-nav .ui-icon { width: 19px; height: 19px; }
+        .btn-settings-nav:hover .ui-icon { transform: rotate(45deg); }
+        .btn-settings-nav .ui-icon { transition: transform 0.3s ease; }
         .home-tab-badge {
             background: rgba(0, 0, 0, 0.45);
             color: var(--text-soft);
@@ -1587,6 +1598,46 @@
         .ui-dialog-title { margin: 0 0 10px; font-size: var(--fs-xl); }
         .ui-dialog-message { margin: 0 0 22px; color: #c8c8c8; font-size: var(--fs-md); line-height: 1.55; }
         .ui-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+        .ui-dialog.ui-dialog-wide { width: min(680px, 100%); }
+        .ui-dialog-body { max-height: min(65vh, 560px); overflow-y: auto; }
+
+        /* --- AIDE DES RACCOURCIS CLAVIER (js/shortcuts.js) --- */
+        .shortcuts-help { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 28px; }
+        .shortcuts-section-title {
+            margin: 0 0 8px;
+            font-size: var(--fs-xs);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+        }
+        .shortcut-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 6px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .shortcut-keys { display: inline-flex; gap: 4px; min-width: 74px; flex-shrink: 0; }
+        .shortcut-label { color: var(--text-soft); font-size: var(--fs-sm); line-height: 1.35; }
+        .shortcuts-hint { margin: 14px 0 0; font-size: var(--fs-xs); color: var(--text-muted); line-height: 1.5; }
+        kbd {
+            display: inline-block;
+            min-width: 1.9em;
+            padding: 2px 6px;
+            border: 1px solid var(--border-strong);
+            border-bottom-width: 2px;
+            border-radius: 5px;
+            background: var(--surface-2);
+            color: var(--text);
+            font: 600 var(--fs-xs)/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            text-align: center;
+        }
+        .btn-shortcuts-help { display: inline-flex; align-items: center; gap: 8px; }
+        .btn-shortcuts-help kbd { margin-left: 2px; }
+        @media (max-width: 680px) {
+            .shortcuts-help { grid-template-columns: 1fr; }
+            .settings-shortcuts-row { display: none; }
+        }
         .ui-dialog-ok { background: var(--surface-3); }
         .ui-dialog-ok:hover { background: #4a4a4a; }
         .ui-dialog-ok.ui-dialog-danger { background: var(--primary); }

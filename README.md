@@ -37,6 +37,7 @@ Application web complète et moderne de streaming d'animes en direct à partir d
 - **Double Sélection AniList en Temps Réel** :
   - **🔥 Tendances du Moment** : Les 12 séries les plus populaires et discutées cette semaine.
   - **🌸 Saison en Cours** : Calculée dynamiquement selon la date (Automne, Hiver, Printemps, Été + Année) avec les sorties incontournables.
+- **Parcourir le catalogue** : tri *Par saison* avec sélecteur (saison précédente / suivante, − 1 an, retour à la saison en cours, jusqu'à la saison à venir), boutons « Voir tout » sur les sections, et chargement des pages suivantes au défilement (bouton « Charger plus » à la télécommande).
 - **Cartes Interactives & Détaillées** : Note moyenne, format (TV, Movie, OVA), genres, compte à rebours de diffusion en direct (`⏳ Ép. X dans 2j 5h`). Un clic ouvre la fiche de l'anime (Découverte, Planning, « En cours » et favoris).
 - **Cache Local Haute Performance** : Données mises en cache 30 minutes dans `localStorage` pour un affichage instantané (0 ms de latence) lors des changements d'onglets.
 - **Squelettes de chargement** : Les grilles (recherche, Découverte, Planning, « En cours », fiche anime) affichent des cartes fantômes animées pendant le chargement au lieu d'un spinner.
@@ -58,6 +59,7 @@ Application web complète et moderne de streaming d'animes en direct à partir d
   - recherche ciblée (`Titre 05`, `Titre S01E05`) si rien ne correspond ; en dernier recours, ouverture de la liste brute.
 - **« Si vous avez aimé… »** : jusqu'à 10 recommandations AniList les mieux notées par la communauté (hors saisons de la même série, animes à venir et 18+ sauf préférence contraire), avec l'état dans votre liste AniList (✓ Vu, ▶ En cours, 🔖 Prévu).
 - **« 📋 Choisir la source »** : accès à la liste complète des torrents pour choisir manuellement.
+- **Studio, personnages et bande-annonce** : studio principal dans les badges, personnages principaux et secondaires avec leur doubleur japonais, bouton **▶ Bande-annonce** (YouTube sans cookies ou Dailymotion, fermée automatiquement en quittant la page).
 - **Recherche texte** : les fiches AniList correspondantes sont proposées au-dessus des résultats Nyaa.
 
 ### 🔗 3. Navigation par URL
@@ -445,6 +447,8 @@ npm start
 
 ### ⌨️ Raccourcis Clavier Desktop
 
+Les raccourcis sont définis dans `public/js/shortcuts.js` (une seule table sert au clavier et à la fenêtre d'aide). Ils sont ignorés pendant la saisie et avec <kbd>Ctrl</kbd> / <kbd>Alt</kbd> / <kbd>Cmd</kbd>.
+
 | Touche | Action |
 | :---: | :--- |
 | <kbd>Espace</kbd> | Lecture / Pause |
@@ -456,6 +460,11 @@ npm start
 | <kbd>G</kbd> / <kbd>H</kbd> | Ajuster la **synchronisation des sous-titres** (-0.1s / +0.1s) |
 | <kbd>J</kbd> / <kbd>K</kbd> | Ajuster la **synchronisation de la piste audio** (-0.1s / +0.1s) |
 | <kbd>F</kbd> | Basculer en mode Plein écran |
+| <kbd>P</kbd> | Image dans l'image (Picture-in-Picture) |
+| <kbd>N</kbd> | Boost vocal (normalisation audio) |
+| <kbd><</kbd> / <kbd>></kbd> | Vitesse de lecture suivante |
+| <kbd>?</kbd> | Afficher l'aide des raccourcis (aussi dans *Paramètres ⚙️*) |
+| <kbd>/</kbd> | Aller à la barre de recherche |
 | <kbd>Échap</kbd> | Quitter le plein écran, fermer les modales et dialogues, ou revenir à la vue précédente (fiche, résultats…) |
 
 ---

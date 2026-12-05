@@ -30,8 +30,8 @@
       <a href="javascript:void(0)" onclick="handleLogoClick()" class="logo" title="Retour à l'accueil">ANIMFLIX</a>
       <div class="controls">
           <div class="search-box">
-              <input type="text" id="searchInput" placeholder="Nom de l'anime (ex: Frieren)..." onkeypress="if(event.key === 'Enter') handleSearchClick()">
-              <select id="searchType" onchange="handleSearchClick()">
+              <input type="text" id="searchInput" placeholder="Nom de l'anime (ex: Frieren)..." aria-label="Rechercher un anime" onkeypress="if(event.key === 'Enter') handleSearchClick()">
+              <select id="searchType" onchange="handleSearchClick()" aria-label="Langue de recherche">
                   <option value="vostfr">VOSTFR</option>
                   <option value="vf">VF</option>
                   <option value="multisub">Multi-Sub</option>
@@ -41,15 +41,16 @@
           </div>
           <!-- BOUTON INSTALLATION PWA -->
           <button id="pwaInstallBtn" class="btn-pwa-install" onclick="triggerPwaInstall()" style="display: none;" title="Installer Animflix comme application native">
-              📲 Installer l'App
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3M10.5 18.5h3"/></svg>
+              Installer l'App
           </button>
           <!-- BOUTON MODE TV & MANETTE (10-FOOT UI) -->
-          <button id="tvModeNavBtn" class="btn-tv-nav" onclick="toggleTvMode()" title="Mode Téléviseur / Manette (10-foot UI)">
-              📺
+          <button id="tvModeNavBtn" class="btn-tv-nav" onclick="toggleTvMode()" title="Mode Téléviseur / Manette (10-foot UI)" aria-label="Mode TV" aria-pressed="false">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2.5" y="5" width="19" height="13" rx="2"/><path d="m8 2 4 3 4-3M8 21h8"/></svg>
           </button>
           <!-- BOUTON PARAMÈTRES UTILISATEUR -->
-          <button class="btn-settings-nav" onclick="toggleSettingsModal()" title="Paramètres et préférences">
-              ⚙️
+          <button class="btn-settings-nav" onclick="toggleSettingsModal()" title="Paramètres et préférences" aria-label="Paramètres">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
           </button>
           <!-- PROFIL / BOUTON CONNEXION ANILIST -->
           <div id="anilistNavContainer"></div>
@@ -241,7 +242,7 @@
                   <div id="playerNextEpOverlay" class="player-next-ep-overlay" style="display: none;">
                       <div class="next-ep-header">
                           <span class="next-ep-title-badge" id="nextEpBadge">🎬 Épisode suivant</span>
-                          <button class="next-ep-dismiss-btn" onclick="dismissNextEpisodeCountdown()">&times;</button>
+                          <button class="next-ep-dismiss-btn" onclick="dismissNextEpisodeCountdown()" aria-label="Annuler l'épisode suivant automatique">&times;</button>
                       </div>
                       <div class="next-ep-label" id="nextEpLabel">Épisode suivant</div>
                       <div class="next-ep-timer-text">Lecture automatique dans <b id="nextEpCountdownSec">5</b>s</div>
@@ -348,7 +349,7 @@
                       <div class="player-bottom-bar">
                           <!-- Gauche : Play, Saute, Volume, Boost Voix, Durée réelle -->
                           <div class="player-bar-left">
-                              <button class="player-btn" id="customPlayPauseBtn" onclick="toggleCustomPlayPause()" title="Lecture / Pause [Espace]">
+                              <button class="player-btn" id="customPlayPauseBtn" aria-label="Lecture / pause" onclick="toggleCustomPlayPause()" title="Lecture / Pause [Espace]">
                                   <span id="customPlayIcon">▶</span>
                               </button>
                               <button class="player-btn" onclick="jumpSeekRelative(-10)" title="Reculer de 10s [←]">
@@ -362,13 +363,13 @@
                               </button>
 
                               <div class="player-volume-group">
-                                  <button class="player-btn" id="customMuteBtn" onclick="toggleCustomMute()" title="Muet [M]">
+                                  <button class="player-btn" id="customMuteBtn" aria-label="Couper le son" onclick="toggleCustomMute()" title="Muet [M]">
                                       <span id="customVolumeIcon">🔊</span>
                                   </button>
                                   <input type="range" id="customVolumeSlider" class="player-volume-slider" min="0" max="1" step="0.02" value="1" oninput="onCustomVolumeInput(this.value)">
                               </div>
 
-                              <button class="player-btn" id="audioNormalizeBtn" onclick="toggleAudioNormalization()" title="Mode Nuit / Boost des dialogues [N]">
+                              <button class="player-btn" id="audioNormalizeBtn" aria-label="Boost des dialogues" onclick="toggleAudioNormalization()" title="Mode Nuit / Boost des dialogues [N]">
                                   <span id="audioNormalizeIcon">🎙️</span>
                               </button>
 
@@ -389,22 +390,22 @@
                               <button class="player-btn player-btn-speed" id="playerSpeedBtn" onclick="cyclePlaybackSpeed()" title="Vitesse de lecture [ < / > ]">
                                   <span id="playerSpeedLabel">1x</span>
                               </button>
-                              <button class="player-btn" id="playerCastBtn" onclick="openCastModal()" title="Diffuser sur TV (Chromecast / AirPlay / Smart TV)">
+                              <button class="player-btn" id="playerCastBtn" aria-label="Diffuser sur un téléviseur" onclick="openCastModal()" title="Diffuser sur TV (Chromecast / AirPlay / Smart TV)">
                                   <span>📺</span>
                               </button>
-                              <button class="player-btn" id="playerDownloadBtn" onclick="downloadCurrentEpisode()" title="Télécharger l'épisode hors-ligne">
+                              <button class="player-btn" id="playerDownloadBtn" aria-label="Télécharger l'épisode" onclick="downloadCurrentEpisode()" title="Télécharger l'épisode hors-ligne">
                                   <span>📥</span>
                               </button>
-                              <button class="player-btn player-btn-keep" id="playerKeepBtn" onclick="onKeepOnServerClick()" title="Garder sur le serveur : l'épisode reste regardable même sans seeders">
+                              <button class="player-btn player-btn-keep" id="playerKeepBtn" aria-label="Garder sur le serveur" onclick="onKeepOnServerClick()" title="Garder sur le serveur : l'épisode reste regardable même sans seeders">
                                   <span>💾</span>
                               </button>
-                              <button class="player-btn" id="playerPipBtn" onclick="togglePictureInPicture()" title="Picture-in-Picture [P]">
+                              <button class="player-btn" id="playerPipBtn" aria-label="Image dans l'image" onclick="togglePictureInPicture()" title="Picture-in-Picture [P]">
                                   <span>⧉</span>
                               </button>
                               <button class="player-btn" onclick="toggleSubtitles()" title="Sous-titres [C]">
                                   <span id="customCcBadge" style="font-weight: 700; font-size: 13px;">CC</span>
                               </button>
-                              <button class="player-btn" onclick="togglePlayerFullscreen()" title="Plein écran [F]">
+                              <button class="player-btn" onclick="togglePlayerFullscreen()" title="Plein écran [F]" aria-label="Plein écran">
                                   <span>⛶</span>
                               </button>
                           </div>
@@ -652,7 +653,7 @@
               <div class="anilist-modal-title">
                   <span id="animflixAuthModalTitle">👤 Connexion Animflix</span>
               </div>
-              <button class="anilist-modal-close" onclick="closeAnimflixAuthModal()">&times;</button>
+              <button class="anilist-modal-close" onclick="closeAnimflixAuthModal()" aria-label="Fermer">&times;</button>
           </div>
           <div class="anilist-modal-body">
               <div class="auth-tabs" style="display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid #23374d; padding-bottom: 8px;">
@@ -706,7 +707,7 @@
                   </svg>
                   <span>Connexion & Liaison AniList</span>
               </div>
-              <button class="anilist-modal-close" onclick="closeAnilistAuthModal()">&times;</button>
+              <button class="anilist-modal-close" onclick="closeAnilistAuthModal()" aria-label="Fermer">&times;</button>
           </div>
           <div class="anilist-modal-body">
               <p style="color: var(--text-muted); font-size: 13.5px; margin-top: 0; line-height: 1.5;">
@@ -767,7 +768,7 @@
               <div class="anilist-modal-title">
                   <span>🔍 Associer cet anime sur AniList</span>
               </div>
-              <button class="anilist-modal-close" onclick="closeAnilistSearchModal()">&times;</button>
+              <button class="anilist-modal-close" onclick="closeAnilistSearchModal()" aria-label="Fermer">&times;</button>
           </div>
           <div class="anilist-modal-body">
               <div style="display: flex; gap: 8px; margin-bottom: 15px;">
@@ -788,7 +789,7 @@
               <div class="anilist-modal-title">
                   <span>⚙️ Paramètres & Préférences</span>
               </div>
-              <button class="anilist-modal-close" onclick="closeSettingsModal()">&times;</button>
+              <button class="anilist-modal-close" onclick="closeSettingsModal()" aria-label="Fermer">&times;</button>
           </div>
           <div class="settings-modal-body">
               <!-- Gestion des profils utilisateurs -->
@@ -939,6 +940,14 @@
                   </label>
               </div>
 
+              <!-- Aide des raccourcis clavier (js/shortcuts.js) -->
+              <div class="settings-group settings-shortcuts-row">
+                  <button type="button" class="btn-secondary btn-shortcuts-help" onclick="closeSettingsModal(); showShortcutsHelp();">
+                      <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>
+                      Raccourcis clavier <kbd>?</kbd>
+                  </button>
+              </div>
+
               <!-- Sources Torrent & Résilience (Multi-sources) -->
               <div class="settings-group" style="border-top: 1px solid var(--border); padding-top: 14px; margin-top: 14px;">
                   <div style="font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
@@ -1020,7 +1029,7 @@
               <div class="anilist-modal-title">
                   <span>👤 Nouveau Profil Utilisateur</span>
               </div>
-              <button class="anilist-modal-close" onclick="closeAddProfileModal()">&times;</button>
+              <button class="anilist-modal-close" onclick="closeAddProfileModal()" aria-label="Fermer">&times;</button>
           </div>
           <div class="anilist-modal-body" style="display: flex; flex-direction: column; gap: 14px;">
               <div>
@@ -1029,15 +1038,15 @@
               </div>
               <div>
                   <label style="display: block; font-size: 12.5px; color: var(--text-muted); margin-bottom: 6px;">Avatar :</label>
-                  <div class="profile-avatar-picker" id="profileAvatarPicker" style="display: flex; gap: 8px; flex-wrap: wrap;">
-                      <button type="button" class="btn-avatar-choice active" onclick="selectProfileAvatar('🍿')">🍿</button>
-                      <button type="button" class="btn-avatar-choice" onclick="selectProfileAvatar('🎮')">🎮</button>
-                      <button type="button" class="btn-avatar-choice" onclick="selectProfileAvatar('🐱')">🐱</button>
-                      <button type="button" class="btn-avatar-choice" onclick="selectProfileAvatar('🌸')">🌸</button>
-                      <button type="button" class="btn-avatar-choice" onclick="selectProfileAvatar('⚡')">⚡</button>
-                      <button type="button" class="btn-avatar-choice" onclick="selectProfileAvatar('🛡️')">🛡️</button>
-                      <button type="button" class="btn-avatar-choice" onclick="selectProfileAvatar('🦊')">🦊</button>
-                      <button type="button" class="btn-avatar-choice" onclick="selectProfileAvatar('🍜')">🍜</button>
+                  <div class="profile-avatar-picker" id="profileAvatarPicker" role="group" aria-label="Choix de l'avatar" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                      <button type="button" class="btn-avatar-choice active" onclick="selectProfileAvatar('🍿')" aria-label="Avatar Pop-corn">🍿</button>
+                      <button type="button" class="btn-avatar-choice" onclick="selectProfileAvatar('🎮')" aria-label="Avatar Manette">🎮</button>
+                      <button type="button" class="btn-avatar-choice" onclick="selectProfileAvatar('🐱')" aria-label="Avatar Chat">🐱</button>
+                      <button type="button" class="btn-avatar-choice" onclick="selectProfileAvatar('🌸')" aria-label="Avatar Fleur">🌸</button>
+                      <button type="button" class="btn-avatar-choice" onclick="selectProfileAvatar('⚡')" aria-label="Avatar Éclair">⚡</button>
+                      <button type="button" class="btn-avatar-choice" onclick="selectProfileAvatar('🛡️')" aria-label="Avatar Bouclier">🛡️</button>
+                      <button type="button" class="btn-avatar-choice" onclick="selectProfileAvatar('🦊')" aria-label="Avatar Renard">🦊</button>
+                      <button type="button" class="btn-avatar-choice" onclick="selectProfileAvatar('🍜')" aria-label="Avatar Ramen">🍜</button>
                   </div>
               </div>
               <div style="background: rgba(255,255,255,0.03); border: 1px solid #23374d; border-radius: 8px; padding: 10px 12px;">
@@ -1061,7 +1070,7 @@
               <div class="anilist-modal-title">
                   <span>📺 Diffuser sur TV (Cast / AirPlay / Réseau)</span>
               </div>
-              <button class="anilist-modal-close" onclick="closeCastModal()">&times;</button>
+              <button class="anilist-modal-close" onclick="closeCastModal()" aria-label="Fermer">&times;</button>
           </div>
           <div class="anilist-modal-body cast-modal-body">
               <!-- Option 1 : Diffusion Sans-Fil Directe (Chromecast / AirPlay / Remote Playback API) -->
@@ -1121,6 +1130,7 @@
   <script src="/vendor/hls.min.js?v=1.5.17"></script>
   <script src="/vendor/jassub/jassub.bundle.js?v=2.5.23"></script>
   <!-- Scripts classiques (portée globale partagée) : l'ordre de chargement compte -->
+  <script src="/js/icons.js?v={{ASSET_VERSION}}"></script>
   <script src="/js/auth.js?v={{ASSET_VERSION}}"></script>
   <script src="/js/app.js?v={{ASSET_VERSION}}"></script>
   <script src="/js/ui.js?v={{ASSET_VERSION}}"></script>
@@ -1141,6 +1151,7 @@
   <script src="/js/player/init-controls.js?v={{ASSET_VERSION}}"></script>
   <script src="/js/player/cast.js?v={{ASSET_VERSION}}"></script>
   <script src="/js/player/source-health.js?v={{ASSET_VERSION}}"></script>
+  <script src="/js/shortcuts.js?v={{ASSET_VERSION}}"></script>
   <script src="/js/history.js?v={{ASSET_VERSION}}"></script>
   <script src="/js/stats.js?v={{ASSET_VERSION}}"></script>
   <script src="/js/admin.js?v={{ASSET_VERSION}}"></script>

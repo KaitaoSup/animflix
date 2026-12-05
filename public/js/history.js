@@ -571,7 +571,7 @@ function renderHistoryCards(historyList) {
                 <div class="card-img-wrap">
                     <img src="${escapeHtml(poster)}" loading="lazy" alt="${escapeHtml(displayTitle)}" ${posterOnErrorAttr('Anime')}>
                     
-                    <button class="card-btn-delete-history" onclick="deleteHistoryItem(${jsArg(item.key)}, event)" title="Supprimer de l'historique">
+                    <button class="card-btn-delete-history" onclick="deleteHistoryItem(${jsArg(item.key)}, event)" title="Supprimer de l'historique" aria-label="Supprimer de l'historique">
                         ✕
                     </button>
 
@@ -712,7 +712,7 @@ function renderFavoritesTabHtml(container) {
                 <div class="card-img-wrap">
                     <img src="${escapeHtml(poster)}" loading="lazy" alt="${escapeHtml(displayTitle)}" ${posterOnErrorAttr('Anime')}>
                     
-                    <button class="card-btn-delete-history" onclick="deleteFavoriteItem(${jsArg(item.id)}, event)" title="Retirer des favoris">
+                    <button class="card-btn-delete-history" onclick="deleteFavoriteItem(${jsArg(item.id)}, event)" title="Retirer des favoris" aria-label="Retirer des favoris">
                         ❤️
                     </button>
 

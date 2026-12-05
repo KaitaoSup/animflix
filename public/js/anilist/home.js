@@ -261,47 +261,47 @@
         const anilistCount = (anilistWatchingList && anilistWatchingList.length) ? anilistWatchingList.length : 0;
 
         let tabsHtml = `
-            <div class="home-tabs-nav">
+            <div class="home-tabs-nav" role="navigation" aria-label="Sections de l'accueil">
                 <button class="home-tab-btn ${activeTab === 'home' ? 'active' : ''}" onclick="switchHomeTab('home')">
-                    <span>🏠 Accueil</span>
+                    ${uiIcon('home')}<span>Accueil</span>
                 </button>
                 <button class="home-tab-btn ${activeTab === 'discover' ? 'active' : ''}" onclick="switchHomeTab('discover')">
-                    <span>🔥 Découverte</span>
+                    ${uiIcon('discover')}<span>Découverte</span>
                 </button>
                 <button class="home-tab-btn ${activeTab === 'schedule' ? 'active' : ''}" onclick="switchHomeTab('schedule')">
-                    <span>📅 Planning</span>
+                    ${uiIcon('schedule')}<span>Planning</span>
                 </button>
                 ${hasAnilist ? `
                     <button class="home-tab-btn ${activeTab === 'anilist' ? 'active' : ''}" onclick="switchHomeTab('anilist')">
-                        <span>🍿 AniList En cours</span>
+                        ${uiIcon('anilist')}<span>AniList En cours</span>
                         <span class="home-tab-badge">${anilistCount}</span>
                     </button>
                 ` : ''}
                 <button class="home-tab-btn ${activeTab === 'history' ? 'active' : ''}" onclick="switchHomeTab('history')">
-                    <span>🕒 Historique</span>
+                    ${uiIcon('history')}<span>Historique</span>
                     ${histCount > 0 ? `<span class="home-tab-badge">${histCount}</span>` : ''}
                 </button>
                 <button class="home-tab-btn ${activeTab === 'favorites' ? 'active' : ''}" onclick="switchHomeTab('favorites')">
-                    <span>❤️ Favoris</span>
+                    ${uiIcon('favorites')}<span>Favoris</span>
                     ${favCount > 0 ? `<span class="home-tab-badge">${favCount}</span>` : ''}
                 </button>
                 ${typeof currentAnimflixUser !== 'undefined' && currentAnimflixUser ? `
                     <button class="home-tab-btn ${activeTab === 'downloads' ? 'active' : ''}" onclick="switchHomeTab('downloads')">
-                        <span>💾 Sur le serveur</span>
+                        ${uiIcon('downloads')}<span>Sur le serveur</span>
                         ${typeof serverDownloads !== 'undefined' && serverDownloads.items.length > 0 ? `<span class="home-tab-badge">${serverDownloads.items.length}</span>` : ''}
                     </button>
                 ` : ''}
                 <button class="home-tab-btn ${activeTab === 'stats' ? 'active' : ''}" onclick="switchHomeTab('stats')">
-                    <span>📊 Stats</span>
+                    ${uiIcon('stats')}<span>Stats</span>
                 </button>
                 ${typeof isCurrentUserAdmin === 'function' && isCurrentUserAdmin() ? `
                     <button class="home-tab-btn ${activeTab === 'admin' ? 'active' : ''}" onclick="switchHomeTab('admin')">
-                        <span>🛠️ Serveur</span>
+                        ${uiIcon('admin')}<span>Serveur</span>
                     </button>
                 ` : ''}
                 ${!hasAnilist ? `
                     <button class="home-tab-btn ${activeTab === 'anilist' ? 'active' : ''}" onclick="switchHomeTab('anilist')" style="margin-left: auto;">
-                        <span>☁️ Connexion AniList</span>
+                        ${uiIcon('cloud')}<span>Connexion AniList</span>
                     </button>
                 ` : ''}
             </div>

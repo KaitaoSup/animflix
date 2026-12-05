@@ -1027,6 +1027,81 @@
             font-weight: 700;
         }
 
+        /* Sélecteur de saison (tri « Par saison ») */
+        .discover-season-stepper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding-top: 10px;
+        }
+        .discover-season-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 150px;
+            justify-content: center;
+            font-weight: 700;
+            font-size: var(--fs-md);
+            color: var(--text);
+        }
+        .discover-season-tag {
+            font-size: var(--fs-2xs);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--anilist-sky);
+            background: rgba(2, 169, 255, 0.15);
+            border: 1px solid rgba(2, 169, 255, 0.35);
+            border-radius: var(--radius-pill);
+            padding: 1px 8px;
+        }
+        .discover-season-arrow,
+        .discover-season-today {
+            background: var(--anilist-card);
+            color: var(--anilist-muted);
+            border: 1px solid var(--anilist-line);
+            border-radius: var(--radius-pill);
+            min-width: 34px;
+            height: 32px;
+            padding: 0 10px;
+            font-size: var(--fs-md);
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .discover-season-arrow-wide,
+        .discover-season-today { font-size: var(--fs-xs); }
+        .discover-season-today { margin-left: auto; color: var(--anilist-sky); }
+        .discover-season-arrow:hover:not(:disabled),
+        .discover-season-today:hover {
+            color: var(--text);
+            border-color: var(--anilist-blue);
+            background: #1f3249;
+        }
+        .discover-season-arrow:disabled { opacity: 0.35; cursor: default; }
+
+        /* « Voir tout » et pagination */
+        .discover-see-all {
+            background: none;
+            border: none;
+            color: var(--anilist-sky);
+            font-size: var(--fs-sm);
+            font-weight: 700;
+            cursor: pointer;
+            padding: 4px 6px;
+            border-radius: var(--radius-sm);
+            white-space: nowrap;
+        }
+        .discover-see-all:hover { color: var(--text); text-decoration: underline; }
+        .discover-load-more {
+            display: flex;
+            justify-content: center;
+            padding: 22px 0 6px;
+        }
+        .discover-load-more-btn { min-width: 180px; }
+
         .btn-reset-filters {
             background: rgba(255, 71, 87, 0.12);
             border: 1px solid rgba(255, 71, 87, 0.35);
@@ -1536,6 +1611,26 @@
         .anime-page > .anime-ep-grid { margin-top: 26px; }
 
         .anime-relations { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 8px; }
+
+        /* Studio, personnages, bande-annonce */
+        .anime-studio-badge { font-weight: 700; }
+        .anime-characters { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: thin; }
+        .anime-characters, .anime-relations, .discover-genres-scroll { scrollbar-color: var(--border-strong) transparent; }
+        .anime-character { flex: 0 0 112px; display: flex; flex-direction: column; gap: 3px; }
+        .anime-character img {
+            width: 112px; aspect-ratio: 3/4; object-fit: cover; border-radius: var(--radius-md);
+            background: var(--surface-1); margin-bottom: 4px;
+        }
+        .anime-character-role { font-size: var(--fs-2xs); color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; }
+        .anime-character-name { font-size: var(--fs-sm); font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .anime-character-va { font-size: var(--fs-2xs); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .anime-trailer-frame { position: relative; aspect-ratio: 16/9; background: #000; border-radius: var(--radius-md); overflow: hidden; }
+        .anime-trailer-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+        .ui-dialog-body .anime-trailer-frame { margin: 0; }
+        @media (max-width: 768px) {
+            .anime-character { flex-basis: 92px; }
+            .anime-character img { width: 92px; }
+        }
         .anime-relation-card {
             flex: 0 0 140px; display: flex; flex-direction: column; gap: 6px; text-align: left;
             padding: 0; background: none; color: var(--text); font-weight: 500;

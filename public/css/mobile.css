@@ -289,7 +289,8 @@
     }
     .m-sheet-item:hover { background: var(--surface-3); }
     .m-sheet-item.active { border-color: var(--primary); color: var(--text); background: rgba(var(--primary-rgb), 0.12); }
-    .m-sheet-item-icon { font-size: 22px; line-height: 1; }
+    .m-sheet-item-icon { font-size: 22px; line-height: 1; display: inline-flex; }
+    .m-sheet-item-icon svg { width: 24px; height: 24px; }
     .m-sheet-item-badge {
         position: absolute;
         top: 6px; right: 6px;
