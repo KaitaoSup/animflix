@@ -1331,12 +1331,6 @@
             color: var(--anilist-sky);
         }
 
-        /* --- HUB PLANNING ACCUEIL --- */
-        .home-hub-schedule:hover {
-            border-color: rgba(168, 85, 247, 0.6) !important;
-            box-shadow: 0 10px 30px rgba(168, 85, 247, 0.25) !important;
-        }
-
         /* --- MULTI-PROFILS UTILISATEURS --- */
         .settings-profiles-group {
             background: var(--anilist-dark);

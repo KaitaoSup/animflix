@@ -280,6 +280,17 @@ let deferredPwaPrompt = null;
 
 function initPwa() {
     if ('serviceWorker' in navigator) {
+        // Nouvelle version du front prise en main par un nouveau service worker : rechargement pour
+        // l'afficher tout de suite, sauf pendant une lecture (elle sera prise au prochain lancement)
+        const hadController = !!navigator.serviceWorker.controller;
+        let reloadingForUpdate = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (!hadController || reloadingForUpdate) return;
+            const detail = document.getElementById('detailView');
+            if (detail && detail.style.display === 'block') return;
+            reloadingForUpdate = true;
+            window.location.reload();
+        });
         window.addEventListener('load', () => {
             navigator.serviceWorker.register('/sw.js')
                 .then((reg) => {

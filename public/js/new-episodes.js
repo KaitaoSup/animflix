@@ -244,7 +244,7 @@
     function newEpisodesSectionInnerHtml(cards) {
         if (!cards.length) return '';
         return `
-            <div class="home-section" style="margin-top: 36px;">
+            <div class="home-section">
                 <div class="home-section-header">
                     <div class="home-section-title-wrap">
                         <h2 class="home-section-title"><span>🆕</span> Nouveaux épisodes</h2>

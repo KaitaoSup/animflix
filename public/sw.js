@@ -82,7 +82,8 @@ const PRECACHE_ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_ASSETS))
+      // cache: 'reload' : ne pas reprendre une ancienne copie du cache HTTP du navigateur (max-age 1 h)
+      .then((cache) => cache.addAll(PRECACHE_ASSETS.map((url) => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
       .catch((err) => {
         console.warn('[SW] Pré-cache incomplet (serveur local en démarrage) :', err);
@@ -176,7 +177,28 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. Ressources statiques (CSS, JS, Vendor, Icônes) : Stale-While-Revalidate
+  // 3a. CSS / JS versionnés (?v=… posé par index.html) : une version donnée ne change jamais.
+  //     Copie exacte en cache → servie ; sinon réseau (nouvelle version du front, servie tout de suite),
+  //     et seulement hors ligne n'importe quelle copie du même fichier.
+  if ((url.pathname.startsWith('/css/') || url.pathname.startsWith('/js/')) && url.searchParams.has('v')) {
+    event.respondWith(
+      caches.match(req).then((exact) => {
+        if (exact) return exact;
+        return fetch(req)
+          .then((networkRes) => {
+            if (networkRes && networkRes.status === 200) {
+              const resClone = networkRes.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(req, resClone));
+            }
+            return networkRes;
+          })
+          .catch(() => caches.match(req, { ignoreSearch: true }));
+      })
+    );
+    return;
+  }
+
+  // 3b. Autres ressources statiques (vendor, icônes, manifeste, fichiers sans version) : Stale-While-Revalidate
   if (
     url.pathname.startsWith('/css/') ||
     url.pathname.startsWith('/js/') ||

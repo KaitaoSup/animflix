@@ -46,6 +46,11 @@
         return (el && el.textContent.trim()) || '0.0s';
     }
 
+    function sleepLabel() {
+        const label = document.getElementById('playerSleepLabel');
+        return label && !label.hidden && label.textContent.trim() ? label.textContent.trim() : 'Désactivée';
+    }
+
     function isQuickMenuOpen() {
         return !!document.getElementById(MENU_ID);
     }
@@ -91,6 +96,12 @@
                 <span class="pq-sync-value" aria-live="polite">${escapeHtml(subOffsetText())}</span>
                 <button type="button" class="pq-item pq-step" data-sync="0.1" title="Avancer de 0,1 s [H]" aria-label="Avancer les sous-titres de 0,1 seconde" ${subsOff ? 'disabled' : ''}>+</button>
             </div>
+            ${typeof toggleSleepTimerMenu === 'function' ? `
+            <button type="button" class="pq-item pq-row" role="menuitem" aria-haspopup="menu" data-action="sleep">
+                <span class="pq-row-label">Minuterie de sommeil</span>
+                <span class="pq-row-value">${escapeHtml(sleepLabel())}</span>
+                <span class="pq-row-arrow" aria-hidden="true">›</span>
+            </button>` : ''}
             <button type="button" class="pq-item pq-row" role="menuitem" data-action="style">
                 <span class="pq-row-label">Style des sous-titres</span>
                 <span class="pq-row-value">Taille, couleur, audio…</span>
@@ -190,6 +201,11 @@
             return;
         }
         if (item.dataset.action === 'style') return openSubStyleFromPlayer(e);
+        if (item.dataset.action === 'sleep') {
+            closeQuickMenu(false);
+            toggleSleepTimerMenu(e); // stopPropagation : le clic ne doit pas le refermer aussitôt
+            return;
+        }
         if (item.dataset.action === 'file') {
             closeQuickMenu(false);
             openExternalSubtitlePicker();

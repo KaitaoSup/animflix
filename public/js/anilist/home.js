@@ -7,8 +7,6 @@
         const anilistCount = (anilistWatchingList && anilistWatchingList.length) ? anilistWatchingList.length : 0;
         const history = (typeof getPlaybackHistory === 'function') ? getPlaybackHistory() : [];
         const histCount = history.length;
-        const favCount = (typeof getFavorites === 'function') ? getFavorites().length : 0;
-
         // Récupération des données en cache Découverte
         let discoverData = null;
         try {
@@ -46,7 +44,7 @@
         if (continueGroups.length > 0) {
             const cardsHtml = renderContinueWatchingCards(continueGroups.slice(0, 6));
             continueWatchingSectionHtml = `
-                <div class="home-section home-continue-section" style="margin-top: 36px;">
+                <div class="home-section home-continue-section">
                     <div class="home-section-header">
                         <div class="home-section-title-wrap">
                             <h2 class="home-section-title"><span>🕒</span> Continuer</h2>
@@ -65,7 +63,7 @@
             const previewItems = anilistWatchingList.slice(0, 4);
             const cardsHtml = renderWatchingCards(previewItems);
             continueWatchingSectionHtml = `
-                <div class="home-section" style="margin-top: 36px;">
+                <div class="home-section">
                     <div class="home-section-header">
                         <div class="home-section-title-wrap">
                             <h2 class="home-section-title"><span>🍿</span> Vos séries AniList en cours ${userName ? '• ' + escapeHtml(userName) : ''}</h2>
@@ -87,7 +85,7 @@
         if (discoverData && discoverData.trending && discoverData.trending.media && discoverData.trending.media.length > 0) {
             const trendingItems = discoverData.trending.media.slice(0, 6);
             trendingSectionHtml = `
-                <div class="home-section" style="margin-top: 36px;">
+                <div class="home-section">
                     <div class="home-section-header">
                         <div class="home-section-title-wrap">
                             <h2 class="home-section-title"><span>🔥</span> Tendances du moment</h2>
@@ -104,7 +102,7 @@
             `;
         } else {
             trendingSectionHtml = `
-                <div class="home-section" style="margin-top: 36px;">
+                <div class="home-section">
                     <div class="home-section-header">
                         <div class="home-section-title-wrap">
                             <h2 class="home-section-title"><span>🔥</span> Tendances & Découverte</h2>
@@ -118,137 +116,49 @@
             `;
         }
 
+        // En-tête compact : salutation (compte connu) ou présentation (première visite)
+        const hour = new Date().getHours();
+        const hello = hour >= 5 && hour < 18 ? 'Bonjour' : 'Bonsoir';
+        const accountName = userName || ((typeof currentAnimflixUser !== 'undefined' && currentAnimflixUser?.username) || '');
+        const isFirstVisit = !hasAnilist && continueGroups.length === 0;
+        let headerHtml;
+        if (isFirstVisit) {
+            headerHtml = `
+                <div class="home-intro">
+                    <h1 class="home-intro-title">Vos animes en streaming direct, sans attendre le téléchargement</h1>
+                    <p class="home-intro-desc">Cherchez un anime ou parcourez les tendances : la lecture démarre en quelques secondes.
+                        Connectez AniList pour suivre votre progression et voir vos nouveaux épisodes ici.</p>
+                    <div class="home-intro-actions">
+                        <button class="btn-hero-primary" onclick="switchHomeTab('discover')">${uiIcon('discover')}<span>Explorer les tendances</span></button>
+                        <button class="btn-hero-secondary" onclick="switchHomeTab('anilist')">${uiIcon('cloud')}<span>Connecter AniList</span></button>
+                    </div>
+                </div>`;
+        } else {
+            const summary = [];
+            if (continueGroups.length) summary.push(`${continueGroups.length} anime${continueGroups.length > 1 ? 's' : ''} à reprendre`);
+            if (hasAnilist && anilistCount) summary.push(`${anilistCount} suivi${anilistCount > 1 ? 's' : ''} sur AniList`);
+            headerHtml = `
+                <div class="home-greeting">
+                    ${userAvatar ? `<img src="${escapeHtml(userAvatar)}" alt="" class="home-greeting-avatar">` : ''}
+                    <div class="home-greeting-text">
+                        <h1 class="home-greeting-title">${hello}${accountName ? `, ${escapeHtml(accountName)}` : ''}</h1>
+                        <p class="home-greeting-sub">${escapeHtml(summary.join(' · ') || 'Que regarde-t-on aujourd’hui ?')}</p>
+                    </div>
+                    ${!hasAnilist ? `<button class="btn-hero-secondary home-greeting-action" onclick="switchHomeTab('anilist')">${uiIcon('cloud')}<span>Connecter AniList</span></button>` : ''}
+                </div>`;
+        }
+
         container.innerHTML = `
             <div class="home-dashboard-container">
-                <!-- Bannière Hero d'accueil -->
-                <div class="home-hero-banner ${hasAnilist ? 'home-hero-banner-user' : ''}">
-                    <div class="home-hero-content">
-                        ${hasAnilist ? `
-                            <span class="home-hero-pill home-hero-pill-user">
-                                ${userAvatar ? `<img src="${escapeHtml(userAvatar)}" alt="${escapeHtml(userName)}" class="hero-user-avatar">` : '<span class="home-hero-pulse" style="background:#02a9ff;box-shadow:0 0 10px #02a9ff;"></span>'}
-                                <span>Connecté à AniList • <strong>${escapeHtml(userName)}</strong></span>
-                            </span>
-                            <h1 class="home-hero-title">Bienvenue, <span class="home-hero-highlight-user">${escapeHtml(userName)}</span> ! 👋</h1>
-                            <p class="home-hero-desc">
-                                Ravi de vous revoir ! Vos <strong>${anilistCount} anime${anilistCount > 1 ? 's' : ''} en cours</strong> sont synchronisés avec votre compte AniList. Reprenez vos épisodes en streaming P2P direct et suivez votre progression d'un simple clic.
-                            </p>
-                        ` : `
-                            <span class="home-hero-pill">
-                                <span class="home-hero-pulse"></span>
-                                ⚡ Streaming Anime P2P Instantané • TorrServer
-                            </span>
-                            <h1 class="home-hero-title">Votre univers Anime, <span class="home-hero-highlight">instantané & sans limite</span></h1>
-                            <p class="home-hero-desc">
-                                Diffusez vos épisodes en streaming direct via TorrServer & Torrentio, synchronisez automatiquement vos progrès avec AniList et profitez d'une reprise de lecture ultra-fluide à la seconde près.
-                            </p>
-                        `}
-                        <div class="home-hero-actions">
-                            <button class="btn-hero-primary" onclick="focusSearchInput()">
-                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                                <span>Rechercher un anime</span>
-                            </button>
-                            <button class="btn-hero-secondary" onclick="switchHomeTab('${hasAnilist ? 'anilist' : 'history'}')">
-                                <span>🍿</span>
-                                <span>${hasAnilist ? `Mes animes (${anilistCount})` : 'Mon historique'}</span>
-                            </button>
-                            <button class="btn-hero-accent" onclick="switchHomeTab('discover')">
-                                <span>🔥</span>
-                                <span>Tendances & Sorties</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                ${headerHtml}
 
-                <!-- Grille des 4 Hubs / Cartes de redirection rapide -->
-                <div class="home-hub-grid">
-                    <!-- Hub 1 : AniList en cours -->
-                    <div class="home-hub-card home-hub-anilist" onclick="switchHomeTab('anilist')" title="Ouvrir la liste AniList en cours">
-                        <div class="home-hub-card-header">
-                            <div class="home-hub-card-icon">🍿</div>
-                            <span class="home-hub-card-badge">${hasAnilist ? `${anilistCount} en cours` : 'Connexion'}</span>
-                        </div>
-                        <h3 class="home-hub-card-title">${hasAnilist ? `En cours • ${escapeHtml(userName)}` : 'AniList En cours'}</h3>
-                        <p class="home-hub-card-desc">
-                            ${hasAnilist ? `Vos ${anilistCount} séries synchronisées en temps réel. Reprenez l'épisode suivant d'un simple clic.` : 'Connectez votre compte AniList pour synchroniser votre progression et vos listes de lecture.'}
-                        </p>
-                        <div class="home-hub-card-footer">
-                            <span>${hasAnilist ? 'Ouvrir ma liste' : 'Se connecter à AniList'}</span>
-                            <span class="home-hub-card-arrow">→</span>
-                        </div>
-                    </div>
-
-                    <!-- Hub 2 : Tendances & Découverte -->
-                    <div class="home-hub-card home-hub-discover" onclick="switchHomeTab('discover')" title="Découvrir les tendances et sorties de la saison">
-                        <div class="home-hub-card-header">
-                            <div class="home-hub-card-icon">🔥</div>
-                            <span class="home-hub-card-badge">Catalogue</span>
-                        </div>
-                        <h3 class="home-hub-card-title">Tendances & Découverte</h3>
-                        <p class="home-hub-card-desc">
-                            Explorez les séries les plus populaires cette semaine, les nouvelles sorties de la saison et les comptes à rebours de sortie.
-                        </p>
-                        <div class="home-hub-card-footer">
-                            <span>Explorer les tendances</span>
-                            <span class="home-hub-card-arrow">→</span>
-                        </div>
-                    </div>
-
-                    <!-- Hub 3 : Planning des sorties -->
-                    <div class="home-hub-card home-hub-schedule" onclick="switchHomeTab('schedule')" title="Consulter le calendrier hebdomadaire des sorties simulcast">
-                        <div class="home-hub-card-header">
-                            <div class="home-hub-card-icon">📅</div>
-                            <span class="home-hub-card-badge">Simulcast</span>
-                        </div>
-                        <h3 class="home-hub-card-title">Planning des Sorties</h3>
-                        <p class="home-hub-card-desc">
-                            Calendrier jour par jour avec horaires de diffusion en direct, état de sortie et accès direct aux épisodes.
-                        </p>
-                        <div class="home-hub-card-footer">
-                            <span>Voir le planning</span>
-                            <span class="home-hub-card-arrow">→</span>
-                        </div>
-                    </div>
-
-                    <!-- Hub 4 : Historique de lecture -->
-                    <div class="home-hub-card home-hub-history" onclick="switchHomeTab('history')" title="Consulter l'historique de lecture">
-                        <div class="home-hub-card-header">
-                            <div class="home-hub-card-icon">🕒</div>
-                            <span class="home-hub-card-badge">${histCount > 0 ? `${histCount} vidéo${histCount > 1 ? 's' : ''}` : 'Lecteur'}</span>
-                        </div>
-                        <h3 class="home-hub-card-title">Historique de lecture</h3>
-                        <p class="home-hub-card-desc">
-                            Reprenez chaque vidéo ou épisode exactement à la seconde où vous vous êtes arrêté, sans aucune configuration.
-                        </p>
-                        <div class="home-hub-card-footer">
-                            <span>Accéder à l'historique</span>
-                            <span class="home-hub-card-arrow">→</span>
-                        </div>
-                    </div>
-
-                    <!-- Hub 5 : Favoris -->
-                    <div class="home-hub-card home-hub-favorites" onclick="switchHomeTab('favorites')" title="Voir mes animes favoris">
-                        <div class="home-hub-card-header">
-                            <div class="home-hub-card-icon">❤️</div>
-                            <span class="home-hub-card-badge">${favCount > 0 ? `${favCount} favori${favCount > 1 ? 's' : ''}` : 'Collection'}</span>
-                        </div>
-                        <h3 class="home-hub-card-title">Mes Favoris</h3>
-                        <p class="home-hub-card-desc">
-                            Retrouvez instantanément vos séries coup de cœur, torrents favoris et contenus sauvegardés pour plus tard.
-                        </p>
-                        <div class="home-hub-card-footer">
-                            <span>Voir mes favoris</span>
-                            <span class="home-hub-card-arrow">→</span>
-                        </div>
-                    </div>
-                </div>
+                <!-- Reprises et épisodes suivants (js/continue-watching.js) -->
+                ${continueWatchingSectionHtml}
 
                 <!-- Nouveaux épisodes de la liste AniList « En cours » (js/new-episodes.js) -->
                 ${hasAnilist && typeof renderNewEpisodesSectionHtml === 'function' ? renderNewEpisodesSectionHtml() : ''}
 
-                <!-- Aperçu Continuer vos visionnages -->
-                ${continueWatchingSectionHtml}
-
-                <!-- Aperçu Tendances du moment -->
+                <!-- Tendances du moment -->
                 ${trendingSectionHtml}
             </div>
         `;

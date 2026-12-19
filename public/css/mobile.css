@@ -166,7 +166,7 @@
     /* Les onglets du haut sont remplacés par la barre du bas */
     .home-tabs-nav { display: none; }
     .home-boot-tabs { display: none; }
-    .home-boot-hero { height: 190px; border-radius: var(--radius-lg); margin-bottom: 22px; }
+    .home-boot-hero { height: 44px; border-radius: var(--radius-md); margin-bottom: 18px; }
     .home-boot-title { width: 180px; height: 18px; }
     .grid.home-boot-grid { grid-auto-flow: column; grid-auto-columns: 42%; grid-template-columns: none; }
 
@@ -372,16 +372,17 @@
     .home-section-badge { display: none; }
     .home-section-link { padding: 6px 10px; font-size: var(--fs-xs); flex-shrink: 0; }
 
-    /* Accueil : bannière d'accueil compacte, les raccourcis sont dans la barre du bas */
+    /* Accueil : salutation compacte, les raccourcis sont dans la barre du bas */
     .home-dashboard-container { gap: 0; }
-    .home-hero-banner { padding: 18px 16px; border-radius: var(--radius-lg); }
-    .home-hero-pill { font-size: var(--fs-2xs); margin-bottom: 4px; }
-    .home-hero-title { font-size: 21px; margin: 6px 0 4px; }
-    .home-hero-desc { display: none; }
-    .home-hero-actions { flex-direction: row; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    .home-hero-actions > :not(:first-child) { display: none; }
-    .btn-hero-primary { width: 100%; justify-content: center; }
-    .home-hub-grid { display: none; }
+    .home-greeting { gap: 12px; }
+    .home-greeting-avatar { width: 40px; height: 40px; }
+    .home-greeting-title { font-size: var(--fs-xl); }
+    .home-greeting-action span { display: none; }
+    .home-greeting-action { padding: 9px; }
+    .home-intro { padding: 18px 16px; }
+    .home-intro-title { font-size: 19px; }
+    .home-intro-desc { font-size: var(--fs-sm); margin-bottom: 14px; }
+    .home-intro-actions > * { flex: 1; justify-content: center; }
 
     /* En-têtes de sections (Historique, AniList, Favoris…) */
     .home-watching-header { margin-bottom: 14px; padding-bottom: 10px; gap: 8px; }
@@ -560,6 +561,20 @@
     .player-btn-skip { white-space: nowrap; }
     .player-btn-skip span { font-size: var(--fs-2xs); }
     .player-time-label { white-space: nowrap; }
+
+    /* Déjà dans le menu ⚙️ (js/player/quick-settings.js) : vitesse, sous-titres, minuterie (son
+       bouton revient tant qu'elle tourne, avec le temps restant). Volume : boutons du téléphone. */
+    .player-volume-group,
+    #playerSpeedBtn,
+    .player-bar-right > button[onclick="toggleSubtitles()"],
+    #playerSleepBtn:not(.active) { display: none !important; }
+    /* Plein écran et ⚙️ toujours visibles : seule la partie gauche se réduit si la place manque */
+    .player-bar-right { flex-shrink: 0; }
+    .player-bar-left { min-width: 0; overflow: hidden; }
+
+    @media (max-width: 380px) {
+        .player-time-label .time-sep, .player-time-label .total-time { display: none; }
+    }
 
     /* Sous la vidéo : pistes en deux lignes pleine largeur, actions défilantes */
     .player-controls-bar {

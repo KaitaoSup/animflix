@@ -680,117 +680,60 @@
             animation: fadeIn 0.3s ease-out;
         }
 
-        /* Bannière Hero Vitrine */
-        .home-hero-banner {
-            position: relative;
-            background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.16) 0%, rgba(20, 22, 28, 0.98) 45%, rgba(12, 13, 17, 0.99) 100%);
-            border: 1px solid rgba(var(--primary-rgb), 0.3);
-            border-radius: var(--radius-xl);
-            padding: 34px 38px;
-            box-shadow: 0 16px 44px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-            overflow: hidden;
-        }
-
-        .home-hero-banner::before {
-            content: '';
-            position: absolute;
-            top: -40px;
-            right: -40px;
-            width: 280px;
-            height: 280px;
-            background: radial-gradient(circle, rgba(var(--primary-rgb), 0.22) 0%, transparent 70%);
-            pointer-events: none;
-            filter: blur(40px);
-        }
-
-        .home-hero-banner-user {
-            background: linear-gradient(135deg, rgba(2, 169, 255, 0.16) 0%, rgba(20, 24, 32, 0.98) 45%, rgba(12, 14, 18, 0.99) 100%);
-            border-color: rgba(2, 169, 255, 0.35);
-        }
-
-        .home-hero-banner-user::before {
-            background: radial-gradient(circle, rgba(2, 169, 255, 0.22) 0%, transparent 70%);
-        }
-
-        .home-hero-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            background: rgba(var(--primary-rgb), 0.18);
-            border: 1px solid rgba(var(--primary-rgb), 0.45);
-            color: var(--primary-light);
-            padding: 5px 14px;
-            border-radius: var(--radius-pill);
-            font-size: var(--fs-sm);
-            font-weight: 700;
-            letter-spacing: 0.3px;
-            margin-bottom: 16px;
-        }
-
-        .home-hero-pill-user {
-            background: rgba(2, 169, 255, 0.15) !important;
-            border-color: rgba(2, 169, 255, 0.45) !important;
-            color: var(--anilist-blue) !important;
-        }
-
-        .hero-user-avatar {
-            width: 22px;
-            height: 22px;
-            border-radius: 50%;
-            object-fit: cover;
-            border: 1.5px solid var(--anilist-blue);
-            box-shadow: 0 0 8px rgba(2, 169, 255, 0.4);
-        }
-
-        .home-hero-pulse {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: var(--primary);
-            box-shadow: 0 0 10px var(--primary);
-            animation: heroDotPulse 2s infinite ease-in-out;
-        }
-
-        @keyframes heroDotPulse {
-            0%, 100% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(1.4); opacity: 0.7; }
-        }
-
-        .home-hero-title {
-            font-size: 32px;
-            font-weight: 800;
-            color: var(--text);
-            letter-spacing: -0.5px;
-            line-height: 1.25;
-            margin: 0 0 14px 0;
-        }
-
-        .home-hero-highlight {
-            background: linear-gradient(90deg, var(--primary-light), var(--primary));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .home-hero-highlight-user {
-            background: linear-gradient(90deg, #02a9ff, #38bdf8);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .home-hero-desc {
-            font-size: var(--fs-base);
-            color: #b0b8c4;
-            line-height: 1.6;
-            max-width: 780px;
-            margin: 0 0 24px 0;
-        }
-
-        .home-hero-actions {
+        /* En-tête compact : salutation (compte connu) */
+        .home-greeting {
             display: flex;
             align-items: center;
-            gap: 12px;
-            flex-wrap: wrap;
+            gap: 14px;
+            padding-bottom: 4px;
         }
+        .home-greeting-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--anilist-blue);
+            flex: none;
+        }
+        .home-greeting-text { flex: 1; min-width: 0; }
+        .home-greeting-title {
+            font-size: var(--fs-2xl);
+            font-weight: 800;
+            color: var(--text);
+            letter-spacing: -0.3px;
+            margin: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .home-greeting-sub { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
+        .home-greeting-action { flex: none; padding: 8px 14px; font-size: var(--fs-sm); }
+
+        /* Présentation : première visite (ni AniList ni historique) */
+        .home-intro {
+            background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.14) 0%, var(--surface-1) 60%);
+            border: 1px solid rgba(var(--primary-rgb), 0.28);
+            border-radius: var(--radius-xl);
+            padding: 26px 30px;
+        }
+        .home-intro-title {
+            font-size: var(--fs-2xl);
+            font-weight: 800;
+            color: var(--text);
+            line-height: 1.3;
+            margin: 0 0 8px;
+        }
+        .home-intro-desc {
+            font-size: var(--fs-md);
+            color: var(--text-muted);
+            line-height: 1.55;
+            max-width: 720px;
+            margin: 0 0 18px;
+        }
+        .home-intro-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn-hero-primary .ui-icon, .btn-hero-secondary .ui-icon { width: 17px; height: 17px; }
+
+        #homeNewEpisodesSection:empty { display: none; }
 
         .btn-hero-primary {
             background: var(--primary);
@@ -834,131 +777,6 @@
             border-color: rgba(255, 255, 255, 0.3);
             color: var(--text);
             transform: translateY(-2px);
-        }
-
-        .btn-hero-accent {
-            background: rgba(2, 169, 255, 0.14);
-            color: var(--anilist-sky);
-            padding: 11px 20px;
-            border-radius: var(--radius-lg);
-            font-size: var(--fs-md);
-            font-weight: 600;
-            border: 1px solid rgba(2, 169, 255, 0.35);
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            transition: all 0.2s ease;
-        }
-
-        .btn-hero-accent:hover {
-            background: rgba(2, 169, 255, 0.24);
-            border-color: rgba(2, 169, 255, 0.55);
-            color: var(--text);
-            transform: translateY(-2px);
-        }
-
-        /* Hub de Navigation & Redirection Rapide */
-        .home-hub-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 16px;
-        }
-
-        .home-hub-card {
-            background: var(--bg);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: var(--radius-lg);
-            padding: 20px;
-            cursor: pointer;
-            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            position: relative;
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
-        }
-
-        .home-hub-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
-        }
-
-        .home-hub-anilist:hover {
-            border-color: rgba(2, 169, 255, 0.6);
-            box-shadow: 0 10px 30px rgba(2, 169, 255, 0.25);
-        }
-
-        .home-hub-discover:hover {
-            border-color: rgba(var(--primary-rgb), 0.6);
-            box-shadow: 0 10px 30px rgba(var(--primary-rgb), 0.25);
-        }
-
-        .home-hub-history:hover {
-            border-color: rgba(245, 158, 11, 0.6);
-            box-shadow: 0 10px 30px rgba(245, 158, 11, 0.25);
-        }
-
-        .home-hub-favorites:hover {
-            border-color: rgba(236, 72, 153, 0.6);
-            box-shadow: 0 10px 30px rgba(236, 72, 153, 0.25);
-        }
-
-        .home-hub-card-icon-wrap {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 14px;
-        }
-
-        .home-hub-card-icon {
-            font-size: 28px;
-            line-height: 1;
-        }
-
-        .home-hub-card-badge {
-            font-size: var(--fs-xs);
-            font-weight: 700;
-            padding: 3px 9px;
-            border-radius: var(--radius-lg);
-            background: rgba(255, 255, 255, 0.08);
-            color: #e2e8f0;
-            border: 1px solid rgba(255, 255, 255, 0.12);
-        }
-
-        .home-hub-card-title {
-            font-size: var(--fs-lg);
-            font-weight: 700;
-            color: var(--text);
-            margin: 0 0 6px 0;
-        }
-
-        .home-hub-card-desc {
-            font-size: var(--fs-sm);
-            color: var(--anilist-muted);
-            line-height: 1.45;
-            margin: 0 0 16px 0;
-        }
-
-        .home-hub-card-footer {
-            margin-top: auto;
-            display: flex;
-            align-items: center;
-        }
-
-        .home-hub-card-link {
-            font-size: var(--fs-sm);
-            font-weight: 700;
-            color: var(--anilist-sky);
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            transition: gap 0.2s ease;
-        }
-
-        .home-hub-card:hover .home-hub-card-link {
-            gap: 8px;
-            color: #60a5fa;
         }
 
         /* En-tête des sections sur la page d'accueil */
@@ -1023,35 +841,8 @@
         }
 
         @media (max-width: 768px) {
-            .home-hero-banner {
-                padding: 22px 20px;
-                border-radius: var(--radius-lg);
-            }
-            .home-hero-title {
-                font-size: 23px;
-            }
-            .home-hero-desc {
-                font-size: var(--fs-md);
-                margin-bottom: 18px;
-            }
-            .home-hero-actions {
-                flex-direction: column;
-                align-items: stretch;
-            }
-            .btn-hero-primary, .btn-hero-secondary, .btn-hero-accent {
-                width: 100%;
-                justify-content: center;
-            }
-            .home-hub-grid {
-                grid-template-columns: 1fr 1fr;
-                gap: 12px;
-            }
-        }
-
-        @media (max-width: 480px) {
-            .home-hub-grid {
-                grid-template-columns: 1fr;
-            }
+            .home-intro { padding: 20px; border-radius: var(--radius-lg); }
+            .home-intro-title { font-size: var(--fs-xl); }
         }
 
         /* --- BOUTONS FAVORIS ET REPRISE SUR LA FICHE DÉTAIL --- */
@@ -1671,7 +1462,7 @@
             overflow: hidden;
         }
         .home-boot-tab { flex: none; width: 118px; height: 38px; border-radius: var(--radius-pill); }
-        .home-boot-hero { height: 250px; border-radius: var(--radius-xl); margin-bottom: 32px; }
+        .home-boot-hero { width: 320px; max-width: 70%; height: 52px; border-radius: var(--radius-lg); margin-bottom: 28px; }
         .home-boot-title { width: 260px; height: 22px; margin-bottom: 16px; }
         .home-boot-grid { margin-top: 0; overflow: hidden; }
         .search-loading-label { color: var(--text-muted); font-size: var(--fs-md); }
