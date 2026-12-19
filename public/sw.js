@@ -45,6 +45,7 @@ const PRECACHE_ASSETS = [
   '/js/player/source-health.js',
   '/js/shortcuts.js',
   '/js/history.js',
+  '/js/continue-watching.js',
   '/js/stats.js',
   '/js/admin.js',
   '/js/downloads.js',

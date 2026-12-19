@@ -654,9 +654,9 @@ function renderHistoryTabHtml(container) {
                 <div class="home-watching-title-group">
                     <h2 class="home-watching-title">
                         <span style="font-size: 24px;">🕒</span>
-                        Continuer à regarder
+                        Historique de visionnage
                     </h2>
-                    <span class="home-watching-badge">${history.length} anime${history.length > 1 ? 's' : ''}</span>
+                    <span class="home-watching-badge">${history.length} épisode${history.length > 1 ? 's' : ''}</span>
                 </div>
                 <div class="home-watching-actions">
                     <button class="btn-clear-history" onclick="clearAllPlaybackHistory()" title="Effacer tout l'historique">

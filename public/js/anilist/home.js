@@ -37,16 +37,17 @@
         }
 
         // Section "Continuer vos visionnages"
+        // Une carte par anime, avec la suite logique (reprise, épisode suivant) : js/continue-watching.js
         let continueWatchingSectionHtml = '';
-        if (histCount > 0) {
-            const previewItems = history.slice(0, 4);
-            const cardsHtml = (typeof renderHistoryCards === 'function') ? renderHistoryCards(previewItems) : '';
+        const continueGroups = (typeof getContinueWatchingGroups === 'function') ? getContinueWatchingGroups() : [];
+        if (continueGroups.length > 0) {
+            const cardsHtml = renderContinueWatchingCards(continueGroups.slice(0, 6));
             continueWatchingSectionHtml = `
                 <div class="home-section" style="margin-top: 36px;">
                     <div class="home-section-header">
                         <div class="home-section-title-wrap">
-                            <h2 class="home-section-title"><span>🕒</span> Continuer vos visionnages</h2>
-                            <span class="home-section-badge">${histCount} en cours</span>
+                            <h2 class="home-section-title"><span>🕒</span> Continuer</h2>
+                            <span class="home-section-badge">${continueGroups.length} anime${continueGroups.length > 1 ? 's' : ''}</span>
                         </div>
                         <button class="home-section-link" onclick="switchHomeTab('history')">
                             Voir tout l'historique (${histCount}) →
@@ -245,6 +246,10 @@
                 ${trendingSectionHtml}
             </div>
         `;
+        // Comptes à rebours « Sortie dans… » des cartes Continuer
+        if (continueGroups.some(g => g.action.type === 'upcoming') && typeof startAiringCountdownTicker === 'function') {
+            startAiringCountdownTicker();
+        }
     }
 
     // Rendu de l'écran d'accueil avec onglets (Accueil, Découverte, AniList, Historique local, Favoris)

@@ -1206,7 +1206,9 @@
         if (ep !== null) document.querySelector(`.anime-ep-tile[data-ep="${ep}"]`)?.classList.add('is-loading');
     }
 
-    async function playAnimeEpisode(ep) {
+    // opts.stayOnPageIfNoSource : sans source automatique, rester sur la fiche (épisode mis en avant)
+    // au lieu d'ouvrir la liste des torrents (lancement depuis « Continuer » de l'accueil)
+    async function playAnimeEpisode(ep, opts = {}) {
         const media = animePageState.media;
         if (!media || !ep || animePageState.playingEp !== null) return;
         const pageId = media.id;
@@ -1266,6 +1268,15 @@
             if (window._currentAnimePageId !== pageId) return;
 
             if (!pick) {
+                if (opts.stayOnPageIfNoSource) {
+                    showToast(`😕 Aucune source automatique pour l'épisode ${ep} : « Choisir la source » pour en prendre une`);
+                    const tile = document.querySelector(`.anime-ep-tile[data-ep="${ep}"]`);
+                    if (tile) {
+                        tile.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        tile.focus({ preventScroll: true });
+                    }
+                    return;
+                }
                 showToast(`😕 Aucune source automatique pour l'épisode ${ep} : choisissez-en une`);
                 openAnimeSourcePicker(ep);
                 return;

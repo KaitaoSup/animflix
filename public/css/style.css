@@ -1738,3 +1738,21 @@
             font-size: var(--fs-sm); color: var(--text-soft);
         }
         .search-suggest-torrents-icon { width: 38px; text-align: center; flex-shrink: 0; }
+
+        /* --- « CONTINUER » : UNE CARTE PAR ANIME (js/continue-watching.js) --- */
+        .card-continue:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+        .card-continue:focus-visible .card-btn-delete-history { opacity: 1; }
+        .continue-card-badge {
+            background: rgba(2, 169, 255, 0.25);
+            border-color: rgba(2, 169, 255, 0.4);
+            color: #02a9ff;
+        }
+        .continue-card-badge.is-next {
+            background: rgba(var(--primary-rgb), 0.9);
+            border-color: transparent;
+            color: var(--text);
+        }
+        .continue-card-meta { font-size: var(--fs-xs); color: var(--text-muted); margin-top: 3px; }
+        .continue-card-airing { display: block; font-size: var(--fs-xs); color: var(--accent-gold, #ffc107); margin-top: 3px; }
+        .continue-card-ago { font-size: var(--fs-2xs); color: var(--text-faint); margin-top: 2px; }
+        .continue-card-cta { margin-top: 6px; }
