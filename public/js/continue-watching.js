@@ -197,6 +197,7 @@
                 : '';
             return `
                 <div class="card card-history card-continue" role="button" tabindex="0"
+                    data-anilist-id="${Number(g.anilistId) || ''}" data-action="${escapeHtml(g.action.type)}"
                     onclick="continueWatchingAnime(${jsArg(g.key)})"
                     onkeydown="if (!event.defaultPrevented && event.target === this && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); continueWatchingAnime(${jsArg(g.key)}); }"
                     title="${escapeHtml(`${title} : ${t.cta.replace(/^[▶↺]\s*/, '')}`)}">
@@ -240,15 +241,7 @@
         // épisode à venir : la fiche seule, positionnée sur l'épisode
         const anilistId = group.anilistId || await resolveAnilistIdForName(latest.animeName);
         if (anilistId && typeof openAnimePage === 'function') {
-            await openAnimePage(anilistId, { ep: action.ep });
-            if (action.type !== 'next' || window._currentAnimePageId !== anilistId) return;
-            const media = typeof getCurrentAnimePageMedia === 'function' ? getCurrentAnimePageMedia() : null;
-            const aired = airedCountOf(media);
-            if (aired !== null && action.ep > aired) {
-                showToast(`⏳ L'épisode ${action.ep} n'est pas encore sorti`);
-                return;
-            }
-            if (typeof playAnimeEpisode === 'function') playAnimeEpisode(action.ep, { stayOnPageIfNoSource: true });
+            await openAnimeEpisodeFromHome(anilistId, action.ep, { play: action.type === 'next' });
             return;
         }
 
@@ -261,6 +254,24 @@
                 coverImage: latest.poster || null
             });
         }
+    }
+
+    /**
+     * Depuis l'accueil (« Continuer », « Nouveaux épisodes ») : fiche de l'anime positionnée sur l'épisode
+     * (le retour du lecteur y ramène), puis lecture directe s'il est diffusé et si opts.play.
+     * Sans source automatique, on reste sur la fiche au lieu d'ouvrir la liste des torrents.
+     */
+    async function openAnimeEpisodeFromHome(anilistId, ep, opts = {}) {
+        if (!anilistId || typeof openAnimePage !== 'function') return;
+        await openAnimePage(anilistId, { ep });
+        if (!opts.play || !ep || window._currentAnimePageId !== anilistId) return;
+        const media = typeof getCurrentAnimePageMedia === 'function' ? getCurrentAnimePageMedia() : null;
+        const aired = airedCountOf(media);
+        if (aired !== null && ep > aired) {
+            showToast(`⏳ L'épisode ${ep} n'est pas encore sorti`);
+            return;
+        }
+        if (typeof playAnimeEpisode === 'function') playAnimeEpisode(ep, { stayOnPageIfNoSource: true });
     }
 
     function hideContinueWatching(groupKey, event) {
@@ -280,5 +291,6 @@
     window.getContinueWatchingGroups = getContinueWatchingGroups;
     window.renderContinueWatchingCards = renderContinueWatchingCards;
     window.continueWatchingAnime = continueWatchingAnime;
+    window.openAnimeEpisodeFromHome = openAnimeEpisodeFromHome;
     window.hideContinueWatching = hideContinueWatching;
 })();

@@ -39,11 +39,14 @@
         // Section "Continuer vos visionnages"
         // Une carte par anime, avec la suite logique (reprise, épisode suivant) : js/continue-watching.js
         let continueWatchingSectionHtml = '';
-        const continueGroups = (typeof getContinueWatchingGroups === 'function') ? getContinueWatchingGroups() : [];
+        // Animes déjà dans « Nouveaux épisodes » (js/new-episodes.js) : pas de 2e carte « Épisode suivant » dans Continuer
+        const newEpisodeIds = new Set((typeof getNewEpisodeCards === 'function') ? getNewEpisodeCards().map(c => c.mediaId) : []);
+        const continueGroups = ((typeof getContinueWatchingGroups === 'function') ? getContinueWatchingGroups() : [])
+            .filter(g => !(g.anilistId && newEpisodeIds.has(g.anilistId) && g.action.type !== 'resume'));
         if (continueGroups.length > 0) {
             const cardsHtml = renderContinueWatchingCards(continueGroups.slice(0, 6));
             continueWatchingSectionHtml = `
-                <div class="home-section" style="margin-top: 36px;">
+                <div class="home-section home-continue-section" style="margin-top: 36px;">
                     <div class="home-section-header">
                         <div class="home-section-title-wrap">
                             <h2 class="home-section-title"><span>🕒</span> Continuer</h2>
@@ -239,6 +242,9 @@
                     </div>
                 </div>
 
+                <!-- Nouveaux épisodes de la liste AniList « En cours » (js/new-episodes.js) -->
+                ${hasAnilist && typeof renderNewEpisodesSectionHtml === 'function' ? renderNewEpisodesSectionHtml() : ''}
+
                 <!-- Aperçu Continuer vos visionnages -->
                 ${continueWatchingSectionHtml}
 
@@ -246,6 +252,9 @@
                 ${trendingSectionHtml}
             </div>
         `;
+        // Planning et sources des nouveaux épisodes (cache de 10 min, la rangée se met à jour seule)
+        if (hasAnilist && typeof refreshNewEpisodes === 'function') refreshNewEpisodes();
+
         // Comptes à rebours « Sortie dans… » des cartes Continuer
         if (continueGroups.some(g => g.action.type === 'upcoming') && typeof startAiringCountdownTicker === 'function') {
             startAiringCountdownTicker();

@@ -1756,3 +1756,17 @@
         .continue-card-airing { display: block; font-size: var(--fs-xs); color: var(--accent-gold, #ffc107); margin-top: 3px; }
         .continue-card-ago { font-size: var(--fs-2xs); color: var(--text-faint); margin-top: 2px; }
         .continue-card-cta { margin-top: 6px; }
+
+        /* --- « NOUVEAUX ÉPISODES » (js/new-episodes.js) --- */
+        .card-new-ep:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+        .new-ep-badge {
+            background: rgba(var(--primary-rgb), 0.92);
+            border-color: transparent;
+            color: var(--text);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            font-weight: 800;
+        }
+        .new-ep-source { display: block; font-size: var(--fs-xs); margin-top: 3px; font-weight: 600; }
+        .new-ep-source.is-ok { color: var(--accent-green, #46d369); }
+        .new-ep-source.is-missing { color: var(--text-faint); }

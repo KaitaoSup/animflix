@@ -126,6 +126,31 @@ export function buildEpisodePayload(media, episode, available) {
   };
 }
 
+/**
+ * Source torrent publiée pour cet épisode depuis sa diffusion ? (épisode seul, pas de pack)
+ * Sert aux notifications et à la rangée « Nouveaux épisodes » de l'accueil (newEpisodesService.js).
+ */
+export async function episodeHasTorrent({ media, episode, airingAtS, lang, searchTorrents = searchAllTorrents }) {
+  const minPublished = airingAtS * 1000 - NOTIFIER_CONFIG.PUBLISHED_BEFORE_AIRING_TOLERANCE_MS;
+  for (const title of searchTitlesForMedia(media)) {
+    let results = [];
+    try {
+      results = await searchTorrents(title, lang);
+    } catch (e) {
+      continue;
+    }
+    const found = (results || []).some(t => {
+      const name = t.title || t.titre || '';
+      if (!torrentTitleHasEpisode(name, episode)) return false;
+      // Écarte un ancien torrent du même numéro (autre saison au titre identique)
+      const published = t.pubDate ? Date.parse(t.pubDate) : NaN;
+      return Number.isNaN(published) || published >= minPublished;
+    });
+    if (found) return true;
+  }
+  return false;
+}
+
 // --- CYCLE DE VÉRIFICATION ---
 
 export function createEpisodeNotifier({
@@ -159,27 +184,8 @@ export function createEpisodeNotifier({
     return airings;
   }
 
-  // Source torrent publiée pour cet épisode depuis sa diffusion ?
-  async function hasTorrentForEpisode(media, episode, airingAtS, lang) {
-    const minPublished = airingAtS * 1000 - NOTIFIER_CONFIG.PUBLISHED_BEFORE_AIRING_TOLERANCE_MS;
-    for (const title of searchTitlesForMedia(media)) {
-      let results = [];
-      try {
-        results = await searchTorrents(title, lang);
-      } catch (e) {
-        continue;
-      }
-      const found = (results || []).some(t => {
-        const name = t.title || t.titre || '';
-        if (!torrentTitleHasEpisode(name, episode)) return false;
-        // Écarte un ancien torrent du même numéro (autre saison au titre identique)
-        const published = t.pubDate ? Date.parse(t.pubDate) : NaN;
-        return Number.isNaN(published) || published >= minPublished;
-      });
-      if (found) return true;
-    }
-    return false;
-  }
+  const hasTorrentForEpisode = (media, episode, airingAtS, lang) =>
+    episodeHasTorrent({ media, episode, airingAtS, lang, searchTorrents });
 
   async function runOnce() {
     if (running) return { sent: 0, skipped: true };

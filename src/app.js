@@ -14,6 +14,7 @@ import calendarRoutes from './routes/calendarRoutes.js';
 import sourceRoutes from './routes/sourceRoutes.js';
 import autoDownloadRoutes from './routes/autoDownloadRoutes.js';
 import partyRoutes, { partyStore } from './routes/partyRoutes.js';
+import newEpisodesRoutes from './routes/newEpisodesRoutes.js';
 import { validateTorrentParams } from './utils/network.js';
 import { createMediaAccessGuard } from './utils/access.js';
 
@@ -85,6 +86,7 @@ export function createApp() {
   app.use(sourceRoutes);
   app.use(autoDownloadRoutes);
   app.use(partyRoutes);
+  app.use(newEpisodesRoutes);
 
   return app;
 }
