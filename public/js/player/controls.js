@@ -266,7 +266,8 @@
             if (controlsHideTimeout) clearTimeout(controlsHideTimeout);
             controlsHideTimeout = setTimeout(() => {
                 const wrapper = document.getElementById('playerVideoWrapper');
-                const menuOpen = typeof isSleepTimerMenuOpen === 'function' && isSleepTimerMenuOpen();
+                const menuOpen = (typeof isSleepTimerMenuOpen === 'function' && isSleepTimerMenuOpen())
+                    || (typeof isQuickMenuOpen === 'function' && isQuickMenuOpen());
                 if (wrapper && !isScrubbing && !menuOpen) {
                     wrapper.classList.add('hide-controls');
                 }

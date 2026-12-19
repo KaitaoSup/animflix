@@ -22,12 +22,21 @@
     function cyclePlaybackSpeed() {
         const video = document.getElementById('videoPlayer');
         if (!video) return;
-        currentSpeedIndex = (currentSpeedIndex + 1) % PLAYBACK_SPEEDS.length;
-        const newSpeed = PLAYBACK_SPEEDS[currentSpeedIndex];
-        video.playbackRate = newSpeed;
+        // Repart de la vitesse réelle (vitesse par défaut des réglages, menu ⚙️ du lecteur)
+        const at = PLAYBACK_SPEEDS.indexOf(video.playbackRate);
+        if (at >= 0) currentSpeedIndex = at;
+        setPlaybackSpeed(PLAYBACK_SPEEDS[(currentSpeedIndex + 1) % PLAYBACK_SPEEDS.length]);
+    }
+
+    function setPlaybackSpeed(speed) {
+        const video = document.getElementById('videoPlayer');
+        if (!video || !(speed > 0)) return;
+        video.playbackRate = speed;
+        const at = PLAYBACK_SPEEDS.indexOf(speed);
+        if (at >= 0) currentSpeedIndex = at;
         const label = document.getElementById('playerSpeedLabel');
-        if (label) label.textContent = newSpeed + 'x';
-        showToast(`⚡ Vitesse de lecture : ${newSpeed}x`);
+        if (label) label.textContent = speed + 'x';
+        showToast(`⚡ Vitesse de lecture : ${speed}x`);
     }
 
     // --- NORMALISATION AUDIO / BOOST DES VOIX (MODE NUIT) ---
@@ -87,6 +96,7 @@
 
     window.togglePictureInPicture = togglePictureInPicture;
     window.cyclePlaybackSpeed = cyclePlaybackSpeed;
+    window.setPlaybackSpeed = setPlaybackSpeed;
     window.toggleAudioNormalization = toggleAudioNormalization;
     window.playNextEpisodeNow = playNextEpisodeNow;
     window.dismissNextEpisodeCountdown = dismissNextEpisodeCountdown;

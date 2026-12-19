@@ -100,6 +100,10 @@
             closeSleepTimerMenu();
             return;
         }
+        if (typeof isQuickMenuOpen === 'function' && isQuickMenuOpen()) {
+            closeQuickMenu(true);
+            return;
+        }
         if (typeof isDetailMoreMenuOpen === 'function' && isDetailMoreMenuOpen()) {
             closeDetailMoreMenu(true);
             return;

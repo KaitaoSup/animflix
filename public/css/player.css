@@ -1444,3 +1444,88 @@
 .party-members li::before { content: '● '; color: var(--accent-green, #46d369); }
 .party-me { color: var(--text-muted); }
 .party-leave-btn { align-self: flex-start; }
+
+/* --- MENU RÉGLAGES DU LECTEUR ⚙️ (js/player/quick-settings.js) --- */
+.player-btn-settings .ui-icon { width: 18px; height: 18px; transition: transform 0.25s ease; }
+.player-btn-settings[aria-expanded="true"] .ui-icon { transform: rotate(45deg); }
+.player-quick-menu {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 10px);
+    z-index: 40;
+    width: 300px;
+    max-width: calc(100vw - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    background: rgba(18, 18, 18, 0.96);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
+    text-align: left;
+    animation: fadeIn 0.15s ease-out;
+}
+.pq-title { font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); padding: 4px 8px 6px; }
+.pq-item {
+    background: transparent;
+    border: none;
+    color: var(--text-soft);
+    font-size: var(--fs-sm);
+    text-align: left;
+    padding: 9px 10px;
+    margin: 0;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+}
+.pq-item:hover:not([disabled]),
+.pq-item:focus-visible { background: var(--surface-2); color: var(--text); outline: none; }
+.pq-row { display: flex; align-items: center; gap: 10px; }
+.pq-row-label { color: var(--text); font-weight: 600; white-space: nowrap; }
+.pq-row-value {
+    flex: 1;
+    min-width: 0;
+    text-align: right;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.pq-row-arrow { color: var(--text-faint); font-size: var(--fs-lg); line-height: 1; }
+.pq-back { font-weight: 700; color: var(--text); border-bottom: 1px solid var(--border); border-radius: var(--radius-sm) var(--radius-sm) 0 0; margin-bottom: 4px; }
+.pq-back span { font-size: var(--fs-lg); line-height: 1; margin-right: 4px; }
+.pq-option { overflow-wrap: anywhere; }
+.pq-option.active { color: var(--text); font-weight: 700; }
+.pq-option.active::before { content: '✓ '; color: var(--primary); }
+.pq-file { color: var(--text-muted); border-top: 1px dashed var(--border); border-radius: 0 0 var(--radius-sm) var(--radius-sm); margin-top: 4px; }
+.pq-empty { padding: 9px 10px; color: var(--text-faint); font-size: var(--fs-sm); }
+.pq-sync { display: flex; align-items: center; gap: 6px; padding: 5px 4px 5px 10px; }
+.pq-sync .pq-row-label { flex: 1; font-size: var(--fs-sm); }
+.pq-sync.is-disabled { opacity: 0.45; }
+.pq-step {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    text-align: center;
+    font-size: var(--fs-lg);
+    line-height: 1;
+    background: var(--surface-2);
+    color: var(--text);
+}
+.pq-step[disabled] { cursor: default; }
+.pq-sync-value { min-width: 46px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--primary); font-size: var(--fs-sm); }
+
+/* Fenêtre « Style des sous-titres » déplacée dans le lecteur en plein écran */
+#playerVideoWrapper > .sub-style-popup.in-player {
+    position: absolute;
+    left: auto;
+    top: auto;
+    right: 16px;
+    bottom: 84px;
+    max-height: calc(100% - 110px);
+    overflow-y: auto;
+    cursor: auto;
+    z-index: 360;
+}

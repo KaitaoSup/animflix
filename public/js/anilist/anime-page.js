@@ -249,6 +249,36 @@
         return span[0] === span[1] ? 3 : 2;
     }
 
+    // Nom de série d'un torrent : sans les [tags] de tête, coupé au marqueur d'épisode
+    // (« [SubsPlease] Dark Summoner to Dekiteiru - Omake Shorts - 07 » -> « Dark Summoner to Dekiteiru - Omake Shorts »)
+    function torrentSeriesPart(t) {
+        const title = String(t?.titre || '').replace(/^\s*(?:\[[^\]]*\]\s*)+/, '');
+        const m = title.match(/\bS\d{1,2}\s*E\d{1,4}\b/i) ||
+                  title.match(/\b(?:E|EP|Episode|Épisode)\s*\d{1,4}\b/i) ||
+                  title.match(/\s-\s\d{1,4}(?:v\d+)?(?:\s|$|\[|\()/);
+        return m ? title.slice(0, m.index) : title;
+    }
+
+    // Spin-off ou bonus diffusé à côté de la série (même numérotation d'épisodes : « Omake Shorts - 07 »)
+    const SPINOFF_WORDS = /\b(?:omake|shorts?|mini[\s-]*anime|minisodes?|chibi|petit|puchi|gekijou|recap|picture\s+drama)\b/i;
+    const SPECIAL_WORDS = /\b(?:ova|oad|specials?|sp)\b/i;
+
+    function isSpinOffTorrent(t, media) {
+        const series = torrentSeriesPart(t).replace(/[[(][^\])]*[\])]/g, ' ');
+        const titles = [media?.title?.english, media?.title?.romaji, media?.title?.userPreferred, ...(media?.synonyms || [])]
+            .filter(Boolean).join(' | ');
+        const hit = (re) => re.test(series) && !re.test(titles);
+        if (hit(SPINOFF_WORDS)) return true;
+        // Fiche du spin-off : les épisodes de la série principale (sans « Omake »…) ne sont pas les siens
+        if (SPINOFF_WORDS.test(titles) && !SPINOFF_WORDS.test(series)) return true;
+        // OVA / spéciaux : écartés seulement pour une série TV (la fiche d'un OVA les garde)
+        return ['TV', 'TV_SHORT'].includes(media?.format) && hit(SPECIAL_WORDS);
+    }
+
+    function isUsableTorrent(t, media, mediaSeason) {
+        return isAlive(t) && torrentSeasonScore(t, mediaSeason) > 0 && !isSpinOffTorrent(t, media);
+    }
+
     // Pack de saison complet : saison explicite, aucun numéro ni plage d'épisodes
     function isSeasonPack(t) {
         return torrentStrictEpisode(t) === null && !torrentEpisodeRange(t) && torrentSeasonSpan(t) !== null;
@@ -283,7 +313,7 @@
     /** Meilleur torrent pour l'épisode : { kind: 'single'|'pack', torrent } ou null. */
     function pickTorrentForEpisode(torrents, ep, media) {
         const mediaSeason = animeMediaSeasonNumber(media);
-        const usable = (torrents || []).filter(t => isAlive(t) && torrentSeasonScore(t, mediaSeason) > 0);
+        const usable = (torrents || []).filter(t => isUsableTorrent(t, media, mediaSeason));
 
         const singles = usable.filter(t => torrentStrictEpisode(t) === ep);
         if (singles.length) return { kind: 'single', torrent: sortTorrentCandidates(singles, mediaSeason)[0] };
@@ -303,7 +333,7 @@
     function computeAvailability(torrents, media, airedCount) {
         const map = new Map();
         const mediaSeason = animeMediaSeasonNumber(media);
-        const alive = (torrents || []).filter(t => isAlive(t) && torrentSeasonScore(t, mediaSeason) > 0);
+        const alive = (torrents || []).filter(t => isUsableTorrent(t, media, mediaSeason));
         if (alive.some(isSeasonPack)) {
             // Toute la saison est disponible dans un pack ; les épisodes seuls l'emportent ci-dessous
             const count = airedCount || media.episodes || 0;

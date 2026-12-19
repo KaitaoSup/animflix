@@ -205,6 +205,12 @@
             return Array.from(moreMenu.querySelectorAll('.detail-more-item')).filter(el => isElementVisible(el));
         }
 
+        // Menu ⚙️ du lecteur : seules ses entrées sont navigables
+        const quickMenu = document.getElementById('playerQuickMenu');
+        if (quickMenu) {
+            return Array.from(quickMenu.querySelectorAll('.pq-item:not([disabled])')).filter(el => isElementVisible(el));
+        }
+
         // 2. Vérifier si la vue détail / lecteur est ouverte
         const detailView = document.getElementById('detailView');
         if (detailView && detailView.style.display !== 'none') {

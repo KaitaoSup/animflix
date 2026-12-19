@@ -413,6 +413,9 @@
                               <button class="player-btn" onclick="toggleSubtitles()" title="Sous-titres [C]">
                                   <span id="customCcBadge" style="font-weight: 700; font-size: 13px;">CC</span>
                               </button>
+                              <button class="player-btn player-btn-settings" id="playerSettingsBtn" onclick="toggleQuickMenu(event)" title="Sous-titres, audio, vitesse…" aria-label="Réglages de lecture" aria-haspopup="menu" aria-expanded="false">
+                                  <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+                              </button>
                               <button class="player-btn" onclick="togglePlayerFullscreen()" title="Plein écran [F]" aria-label="Plein écran">
                                   <span>⛶</span>
                               </button>
@@ -1157,6 +1160,7 @@
   <script src="/js/player/aniskip.js?v={{ASSET_VERSION}}"></script>
   <script src="/js/player/next-episode.js?v={{ASSET_VERSION}}"></script>
   <script src="/js/player/sleep-timer.js?v={{ASSET_VERSION}}"></script>
+  <script src="/js/player/quick-settings.js?v={{ASSET_VERSION}}"></script>
   <script src="/js/player/features.js?v={{ASSET_VERSION}}"></script>
   <script src="/js/player/media-session.js?v={{ASSET_VERSION}}"></script>
   <script src="/js/player/p2p-stats.js?v={{ASSET_VERSION}}"></script>

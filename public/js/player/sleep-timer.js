@@ -162,6 +162,7 @@
             closeSleepTimerMenu();
             return;
         }
+        if (typeof closeQuickMenu === 'function') closeQuickMenu(false);
         const btn = document.getElementById('playerSleepBtn');
         const host = btn?.closest('.player-bar-right') || btn?.parentElement;
         if (!btn || !host) return;

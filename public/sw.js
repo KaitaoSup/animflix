@@ -35,6 +35,7 @@ const PRECACHE_ASSETS = [
   '/js/player/aniskip.js',
   '/js/player/next-episode.js',
   '/js/player/sleep-timer.js',
+  '/js/player/quick-settings.js',
   '/js/player/features.js',
   '/js/player/media-session.js',
   '/js/player/p2p-stats.js',

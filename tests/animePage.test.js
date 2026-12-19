@@ -86,6 +86,41 @@ describe('Fiche anime : choix du torrent par épisode', () => {
   });
 });
 
+describe('Fiche anime : spin-offs à numérotation commune', () => {
+  const lib = loadAnimePage({ animflix_pref_release_groups: 'SubsPlease' });
+  const summoner = {
+    id: 208025, format: 'TV_SHORT', synonyms: [],
+    title: { english: "I'm Dating a Dark Summoner", romaji: 'Dark Summoner to Dekiteiru', userPreferred: 'Dark Summoner to Dekiteiru' }
+  };
+  const torrents = [
+    { titre: '[SubsPlease] Dark Summoner to Dekiteiru - Omake Shorts - 07 (1080p) [E7172EB9].mkv', seeders: 253 },
+    { titre: '[ToonsHub] Im Dating a Dark Summoner S00E07 1080p HIDIVE WEB-DL AAC2.0 H.264 (Dark Summoner to Dekiteiru, English-Sub)', seeders: 40 },
+    { titre: '[Judas] Dark Summoner to Dekite Iru (I\'m Dating a Dark Summoner) [Uncensored] - S01E07 [1080p][HEVC x265 10bit][Eng-Subs] (Weekly)', seeders: 90 },
+    { titre: '[ASW] Dark Summoner to Dekiteiru - Omake Shorts - 08 [1080p HEVC x265 10Bit][AAC]', seeders: 100 }
+  ];
+
+  test('« Omake Shorts - 07 » n’est pas l’épisode 7 de la série', () => {
+    assert.equal(lib.pickTorrentForEpisode(torrents, 7, summoner).torrent.titre, torrents[2].titre);
+    assert.equal(lib.pickTorrentForEpisode(torrents, 8, summoner), null);
+  });
+
+  test('un titre d’épisode après le numéro ne déclenche pas le filtre', () => {
+    const t = { titre: 'Im Dating a Dark Summoner S01E11 The Shorts Recap Special 1080p AMZN WEB-DL', seeders: 10 };
+    assert.equal(lib.pickTorrentForEpisode([t], 11, summoner).torrent, t);
+  });
+
+  test('la fiche du spin-off garde ses propres torrents', () => {
+    const shorts = { id: 218217, format: 'TV_SHORT', synonyms: [], title: { english: 'I’m Dating a Dark Summoner Omake Shorts', romaji: 'JK Dark Summoner to Deki......Dei Nai!?' } };
+    assert.equal(lib.pickTorrentForEpisode(torrents, 7, shorts).torrent.titre, torrents[0].titre);
+  });
+
+  test('OVA écartés d’une série TV, gardés sur la fiche d’un OVA', () => {
+    const ova = { titre: '[A] Frieren OVA - 01 [1080p]', seeders: 50 };
+    assert.equal(lib.pickTorrentForEpisode([ova], 1, media('Frieren', { format: 'TV' })), null);
+    assert.equal(lib.pickTorrentForEpisode([ova], 1, media('Frieren', { format: 'OVA' })).torrent, ova);
+  });
+});
+
 describe('Fiche anime : packs de saison', () => {
   const lib = loadAnimePage();
 
