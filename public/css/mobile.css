@@ -316,6 +316,14 @@
     }
     body.m-watching #toast { bottom: calc(var(--m-safe-bottom) + 16px); }
 
+    /* Bouton « Au hasard » : au-dessus de la barre d'onglets, icône seule */
+    .btn-random-watching {
+        right: var(--m-gutter);
+        bottom: calc(var(--m-tabbar-h) + var(--m-safe-bottom) + 14px);
+        padding: 13px;
+    }
+    .btn-random-watching span { display: none; }
+
     /* ---------------------------------------------------------------------
        GRILLES DE CARTES : 2 colonnes, cartes compactes
        --------------------------------------------------------------------- */

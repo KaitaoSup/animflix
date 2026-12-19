@@ -450,6 +450,33 @@
             color: var(--text);
             transform: translateY(-1px);
         }
+        /* Bouton flottant « Au hasard » (liste En cours) */
+        .btn-random-watching {
+            position: fixed;
+            right: 28px;
+            bottom: 28px;
+            z-index: 90;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 18px;
+            border-radius: 999px;
+            border: 1px solid rgba(2, 169, 255, 0.55);
+            background: var(--anilist-blue, #02a9ff);
+            color: #fff;
+            font-size: var(--fs-sm);
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 14px rgba(2, 169, 255, 0.3);
+            transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
+        }
+        .btn-random-watching .ui-icon { width: 18px; height: 18px; }
+        .btn-random-watching:hover,
+        .btn-random-watching:focus-visible {
+            transform: translateY(-2px);
+            filter: brightness(1.1);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6), 0 0 20px rgba(2, 169, 255, 0.45);
+        }
         .card-watching {
             cursor: pointer;
             transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;

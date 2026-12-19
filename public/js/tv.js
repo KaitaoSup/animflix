@@ -246,6 +246,7 @@
             '#anilistNavContainer button',
             '#anilistNavContainer a',
             '.home-tab-btn',
+            '.btn-random-watching',
             '.filter-chip',
             '.discover-filters-container button',
             '.discover-filters-container select',

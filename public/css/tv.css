@@ -74,6 +74,13 @@ body.tv-focus-active .home-tab-btn.tv-focused,
     transform: scale(1.05) !important;
 }
 
+/* Bouton flottant « Au hasard » (liste En cours) focusé */
+.btn-random-watching.tv-focused {
+    outline: 3px solid var(--text);
+    outline-offset: 3px;
+    transform: scale(1.08);
+}
+
 /* Éléments de liste de fichiers torrents focusés */
 body.tv-focus-active .torrent-item.tv-focused,
 body.tv-focus-active .file-row.tv-focused,

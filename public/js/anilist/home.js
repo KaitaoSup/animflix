@@ -557,10 +557,34 @@
                     ${cardsHtml}
                 </div>
             </div>
+            ${displayList.length > 1 ? `
+                <button type="button" class="btn-random-watching" onclick="openRandomWatchingAnime()" title="Ouvrir la fiche d'un anime au hasard de la liste" aria-label="Anime au hasard">
+                    ${uiIcon('shuffle')}<span>Au hasard</span>
+                </button>
+            ` : ''}
         `;
 
         startAiringCountdownTicker();
     }
+
+    // Ouvre la fiche d'un anime tiré au hasard dans la liste « En cours » affichée
+    // (filtre 18+ respecté, en évitant de retomber sur le dernier tiré)
+    let lastRandomWatchingId = null;
+    function openRandomWatchingAnime() {
+        const showNsfw = getShowNsfwPreference();
+        const pool = (anilistWatchingList || []).filter(entry => {
+            const m = entry.media;
+            if (!m || !m.id) return false;
+            const isAdult = m.isAdult === true || (Array.isArray(m.genres) && m.genres.includes('Hentai'));
+            return showNsfw || !isAdult;
+        });
+        if (pool.length === 0) return;
+        const candidates = pool.length > 1 ? pool.filter(e => e.media.id !== lastRandomWatchingId) : pool;
+        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        lastRandomWatchingId = pick.media.id;
+        openAnimePage(Number(pick.media.id));
+    }
+    window.openRandomWatchingAnime = openRandomWatchingAnime;
 
     function renderLoggedOutHomeHtml(container) {
         container.innerHTML = `
