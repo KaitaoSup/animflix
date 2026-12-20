@@ -288,7 +288,7 @@ async function clearAllPlaybackHistory() {
 }
 
 // Lance la reprise depuis une carte de l'historique
-function resumeAnimeFromHistory(key) {
+function resumeAnimeFromHistory(key, overrides = {}) {
     const history = getPlaybackHistory();
     const item = history.find(h => h.key === key);
     if (!item) return;
@@ -302,7 +302,8 @@ function resumeAnimeFromHistory(key) {
         poster: item.poster,
         taille: item.taille || '',
         seeders: item.seeders || 0,
-        rating: item.rating || null
+        rating: item.rating || null,
+        ...overrides
     };
 
     const targetSeek = (!item.completed && item.currentTime > 15) ? item.currentTime : 0;

@@ -437,7 +437,11 @@
         if (name.length < 4) return false;
         const titles = [media.title?.romaji, media.title?.english, media.title?.userPreferred, ...(media.synonyms || [])]
             .map(normalizeTitleKey).filter(t => t.length >= 4);
-        return titles.some(t => t === name || t.startsWith(name) || name.startsWith(t));
+        if (titles.includes(name)) return true;
+        if (!titles.some(t => t.startsWith(name) || name.startsWith(t))) return false;
+        // Préfixe seulement : la saison 1 (« Re:ZERO ») ne compte pas pour la fiche de la saison 2
+        const season = torrentExplicitSeason({ titre: item.rawTitle || '' });
+        return season === null || season === animeMediaSeasonNumber(media);
     }
 
     function historyEpisodeNumber(item) {
@@ -1223,7 +1227,8 @@
             const model = computeEpisodeModel(media);
             const hist = model.history.get(ep);
             if (hist && !hist.completed && hist.currentTime >= 15 && hist.magnet && typeof resumeAnimeFromHistory === 'function') {
-                resumeAnimeFromHistory(hist.key);
+                // Affiche de la fiche : celle enregistrée a pu venir d'une autre saison (TMDB sans numéro de saison)
+                resumeAnimeFromHistory(hist.key, { poster: media.coverImage?.large || hist.poster });
                 return;
             }
 
@@ -1236,7 +1241,7 @@
                     animeName: animeDisplayTitle(media),
                     episode: ep,
                     lienMagnet: kept.magnet,
-                    poster: kept.poster || media.coverImage?.large || null,
+                    poster: media.coverImage?.large || kept.poster || null,
                     seeders: 0
                 }, kept.fileIndex || 1, 0);
                 return;
@@ -1283,7 +1288,8 @@
             }
 
             rememberAnilistMapping(media, pick.torrent);
-            const torrent = { ...pick.torrent, poster: pick.torrent.poster || media.coverImage?.large || null };
+            // Affiche AniList d'abord : celle du torrent vient de TMDB, sans numéro de saison (« Re:ZERO » -> affiche de la saison 1)
+            const torrent = { ...pick.torrent, poster: media.coverImage?.large || pick.torrent.poster || null };
 
             if (pick.kind === 'pack') {
                 // Fichier de l'épisode dans le pack, pour démarrer directement dessus

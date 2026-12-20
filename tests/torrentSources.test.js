@@ -9,7 +9,7 @@ import path from 'node:path';
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'animflix-test-'));
 process.env.DATABASE_PATH = path.join(tmpDir, 'test.db');
 
-const { deduplicateTorrents } = await import('../src/services/torrentAggregator.js');
+const { deduplicateTorrents, normalizeSearchQuery } = await import('../src/services/torrentAggregator.js');
 const { formatBytes } = await import('../src/services/torznabService.js');
 const { db, getServerSetting, setServerSetting, getAllServerSettings } = await import('../database.js');
 
@@ -29,6 +29,17 @@ describe('Torrent Sources & Résilience Multi-sources', () => {
       assert.equal(formatBytes('2147483648'), '2 GiB');
       assert.equal(formatBytes(null), 'N/A');
       assert.equal(formatBytes(undefined), 'N/A');
+    });
+  });
+
+  describe('normalizeSearchQuery', () => {
+    it('retire les tirets en tête de mot (opérateur d’exclusion de Nyaa)', () => {
+      assert.equal(normalizeSearchQuery('Re ZERO -Starting Life in Another World- Season 2'),
+        'Re ZERO Starting Life in Another World- Season 2');
+      assert.equal(normalizeSearchQuery('-Re Zero'), 'Re Zero');
+    });
+    it('garde les tirets internes et les séparateurs « - »', () => {
+      assert.equal(normalizeSearchQuery('Kaguya-sama - Love is War'), 'Kaguya-sama - Love is War');
     });
   });
 

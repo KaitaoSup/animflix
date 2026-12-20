@@ -57,12 +57,21 @@ export function deduplicateTorrents(rawItems) {
 }
 
 /**
+ * Requête lisible par les moteurs : sur Nyaa, un tiret en tête de mot exclut ce mot
+ * (« Re ZERO -Starting Life in Another World- Season 2 » écarterait toutes les releases « Starting… »)
+ */
+export function normalizeSearchQuery(query) {
+  return String(query || '').replace(/(^|\s)-+(?=\S)/g, '$1').replace(/\s+/g, ' ').trim();
+}
+
+/**
  * Recherche multi-sources avec cascade résiliente et déduplication
  * @param {string} query - Nom de l'anime recherché
  * @param {string} type - 'vostfr' | 'vf' | 'multisub' | 'sub'
  * @param {object} options - Options de recherche (mode, etc.)
  */
 export async function searchAllTorrents(query, type = 'vostfr', options = {}) {
+  query = normalizeSearchQuery(query);
   if (!query) return [];
 
   const mode = options.mode || getServerSetting('torrent_source_mode') || TORRENT_SOURCE_DEFAULT_MODE;

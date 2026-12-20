@@ -667,7 +667,7 @@
 
         let exactMatchTorrent = null;
         const firstExact = mappedTorrents.find(m => m.matchType === 'exact');
-        if (firstExact) exactMatchTorrent = firstExact.torrent;
+        if (firstExact) exactMatchTorrent = targetInfo?.coverImage ? { ...firstExact.torrent, poster: targetInfo.coverImage } : firstExact.torrent;
 
         // Mise à jour de la bannière directe si présente
         const directActionContainer = document.getElementById('targetEpDirectAction');
@@ -686,14 +686,17 @@
 
         // 4. Rendu DOM
         resultsDiv.innerHTML = '';
-        mappedTorrents.forEach(({ torrent: t, matchType }) => {
+        mappedTorrents.forEach(({ torrent: raw, matchType }) => {
+            // Recherche lancée depuis une fiche AniList : son affiche plutôt que celle trouvée d'après le nom
+            // du torrent (TMDB, sans numéro de saison : la saison 2 recevait l'affiche de la saison 1)
+            const t = targetInfo?.coverImage ? { ...raw, poster: targetInfo.coverImage } : raw;
             const parsed = getAnimeDetails(t);
             const animeName = t.animeName || parsed.animeName || t.cleanTitle || 'Anime';
             const season = t.season || parsed.season || 'Saison 1';
             const episode = t.episode || parsed.episode || 'Épisode 1';
             const resolution = (t.resolution || parsed.resolution || '1080p').split(' ')[0];
             const audioLang = t.audioLang || parsed.audioLang || 'VOSTFR';
-            const posterSrc = t.poster || (targetInfo?.coverImage) || posterFallback(animeName);
+            const posterSrc = t.poster || posterFallback(animeName);
 
             const isTargetMatch = matchType === 'exact';
             const isPackMatch = matchType === 'pack' || matchType === 'batch';

@@ -153,6 +153,28 @@ describe('Fiche anime : packs de saison', () => {
   });
 });
 
+describe('Fiche anime : historique d’une autre saison', () => {
+  const lib = loadAnimePage();
+  const s2 = { id: 108632, title: {
+    english: 'Re:ZERO -Starting Life in Another World- Season 2',
+    romaji: 'Re:Zero kara Hajimeru Isekai Seikatsu 2nd Season'
+  } };
+  const s1Entry = {
+    animeName: 'Re:ZERO Starting Life in Another World',
+    rawTitle: '[Flugel] Re:ZERO Starting Life in Another World S01 (BD 1080p x264 Opus) [Multi Audio]',
+    episode: 'Épisode 1'
+  };
+
+  test('un épisode de la saison 1 ne compte pas sur la fiche de la saison 2', () => {
+    assert.equal(lib.historyBelongsToMedia(s1Entry, s2), false);
+  });
+
+  test('un épisode de la saison 2 au nom raccourci compte toujours', () => {
+    assert.equal(lib.historyBelongsToMedia({ ...s1Entry, rawTitle: 'Re ZERO Starting Life in Another World S02E03 MULTi 1080p' }, s2), true);
+    assert.equal(lib.historyBelongsToMedia({ ...s1Entry, rawTitle: '[ok] Re ZERO Starting Life in Another World - 03' }, s2), true);
+  });
+});
+
 describe('Routeur', () => {
   test('parse les routes et ignore les hashs inconnus', () => {
     const { router } = loadRouter();
