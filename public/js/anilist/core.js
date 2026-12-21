@@ -106,6 +106,13 @@
         }
     }
 
+    // Filtre 18+ changé sur un autre appareil (js/sync.js) : listes et case à cocher suivent
+    window.addEventListener('animflix:prefs-synced', (e) => {
+        if (!e.detail?.keys?.includes('animflix_show_nsfw')) return;
+        if (typeof renderHomeScreen === 'function') renderHomeScreen();
+        if (typeof renderAnilistNav === 'function') renderAnilistNav();
+    });
+
     function onNsfwContainerClick(e) {
         if (e && e.target && e.target.tagName === 'INPUT') return;
         const cb = document.getElementById('nsfwToggleInput');

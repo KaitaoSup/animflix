@@ -13,6 +13,43 @@
 
     let currentSubStyle = { ...defaultSubStyle };
 
+    // Le style (taille, couleur, police…) est synchronisé entre les appareils (js/sync.js) ;
+    // le moteur de rendu reste propre à chacun : libass est trop lourd pour certaines TV et vieux téléphones
+    const SUB_STYLE_KEY = 'animflix_sub_style';
+    const SUB_RENDERER_KEY = 'animflix_sub_renderer';
+    const SUB_RENDERERS = ['libass', 'vtt'];
+
+    // Style enregistré + moteur de cet appareil. Une ancienne sauvegarde contenait le moteur :
+    // il est déplacé dans sa propre clé, et le style partagé est réécrit sans lui.
+    function readSavedSubStyle() {
+        let saved = null;
+        try {
+            const raw = localStorage.getItem(SUB_STYLE_KEY);
+            if (raw) saved = JSON.parse(raw);
+        } catch (e) {}
+        if (!saved || typeof saved !== 'object') saved = {};
+        const { renderer: legacyRenderer, ...shared } = saved;
+
+        let renderer = null;
+        try { renderer = localStorage.getItem(SUB_RENDERER_KEY); } catch (e) {}
+        if (!SUB_RENDERERS.includes(renderer) && SUB_RENDERERS.includes(legacyRenderer)) {
+            renderer = legacyRenderer;
+            try {
+                localStorage.setItem(SUB_RENDERER_KEY, renderer);
+                localStorage.setItem(SUB_STYLE_KEY, JSON.stringify(shared));
+            } catch (e) {}
+        }
+        return Object.assign({}, defaultSubStyle, shared, SUB_RENDERERS.includes(renderer) ? { renderer } : {});
+    }
+
+    function writeSubStyle(style) {
+        const { renderer, ...shared } = style;
+        try {
+            localStorage.setItem(SUB_STYLE_KEY, JSON.stringify(shared));
+            localStorage.setItem(SUB_RENDERER_KEY, renderer);
+        } catch (e) {}
+    }
+
     function cleanSubtitleLines(rawLines) {
         if (!rawLines || rawLines.length === 0) return "";
         if (currentSubStyle.layout === 'original' || rawLines.length === 1) {
@@ -53,12 +90,7 @@
     }
 
     function loadSavedSubStyle() {
-        try {
-            const saved = localStorage.getItem('animflix_sub_style');
-            if (saved) {
-                currentSubStyle = Object.assign({}, defaultSubStyle, JSON.parse(saved));
-            }
-        } catch (e) {}
+        currentSubStyle = readSavedSubStyle();
 
         const rendererEl = document.getElementById('subRendererEngine');
         const modeEl = document.getElementById('subStyleMode');
@@ -106,9 +138,7 @@
         if (layoutEl) currentSubStyle.layout = layoutEl.value;
         if (positionEl) currentSubStyle.position = positionEl.value;
 
-        try {
-            localStorage.setItem('animflix_sub_style', JSON.stringify(currentSubStyle));
-        } catch (e) {}
+        writeSubStyle(currentSubStyle);
 
         applySubStyle();
 
@@ -140,7 +170,8 @@
     function resetSubStyle() {
         currentSubStyle = { ...defaultSubStyle };
         try {
-            localStorage.removeItem('animflix_sub_style');
+            localStorage.removeItem(SUB_STYLE_KEY);
+            localStorage.removeItem(SUB_RENDERER_KEY);
         } catch (e) {}
         loadSavedSubStyle();
         if (isLibassActive() && currentRawAssContent) {
@@ -226,6 +257,14 @@
             applySubStyle();
         }
     }
+
+    // Style modifié sur un autre appareil : appliqué tout de suite, même en pleine lecture
+    window.addEventListener('animflix:prefs-synced', (e) => {
+        if (!e.detail?.keys?.includes(SUB_STYLE_KEY)) return;
+        loadSavedSubStyle();
+        if (isLibassActive() && currentRawAssContent) initOrUpdateJassub();
+        else applySubtitleCuesToTrack();
+    });
 
     // Export global explicite sur window pour l'interaction avec le lecteur et les modules
     window.updateSubtitleOffset = updateSubtitleOffset;

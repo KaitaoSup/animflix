@@ -51,7 +51,10 @@ describe('Paramètres — sections et repères', () => {
       animflix_pref_resolution: 'prefResolution',
       animflix_theme_color: 'prefThemeColor'
     };
-    assert.deepEqual(syncedKeys.sort(), Object.keys(controlForKey).sort(), 'nouvelle préférence synchronisée : lui donner un repère');
+    // Réglées ailleurs que dans la fenêtre des paramètres : menu des sous-titres du lecteur, filtre 18+, Découverte
+    const outsideSettings = ['animflix_sub_style', 'animflix_show_nsfw', 'animflix_discover_hide_list'];
+    assert.deepEqual(syncedKeys.filter(k => !outsideSettings.includes(k)).sort(), Object.keys(controlForKey).sort(),
+      'nouvelle préférence synchronisée : lui donner un repère');
     for (const id of Object.values(controlForKey)) assert.match(groupOf(id), /data-scope="synced"/, `#${id}`);
 
     for (const id of ['prefBackgroundTheme', 'prefTvMode', 'prefDefaultStreamMode', 'prefDefaultSpeed', 'prefDefaultVoiceBoost', 'settingsNotifContent']) {

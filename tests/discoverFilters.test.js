@@ -13,7 +13,7 @@ function loadDiscover({ store = {} } = {}) {
   const ctx = vm.createContext({
     localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } },
     document: { getElementById: (id) => containers[id] || null, querySelector: () => null },
-    window: {},
+    window: { addEventListener() {} },
     console: { log() {}, warn() {}, error() {} },
     escapeHtml: (s) => String(s),
     jsArg: (s) => JSON.stringify(s),

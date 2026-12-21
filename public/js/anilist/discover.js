@@ -397,6 +397,13 @@
         await loadFilteredDiscoverResults();
     }
 
+    // « Masquer ma liste » changé sur un autre appareil (js/sync.js) : la Découverte ouverte suit
+    window.addEventListener('animflix:prefs-synced', (e) => {
+        if (!e.detail?.keys?.includes(DISCOVER_HIDE_LIST_KEY)) return;
+        const onDiscover = typeof getActiveHomeTab === 'function' && getActiveHomeTab() === 'discover';
+        if (onDiscover && document.querySelector('.discover-container')) renderDiscoverTabHtml();
+    });
+
     function toggleDiscoverHideList() {
         try { localStorage.setItem(DISCOVER_HIDE_LIST_KEY, isDiscoverHideListOn() ? '0' : '1'); } catch (e) {}
         if (isDiscoverDefaultView()) {

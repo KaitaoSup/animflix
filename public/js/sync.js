@@ -13,15 +13,27 @@ const SYNC_PUSH_BATCH = 50;          // éléments par requête (limite de taill
 const SYNC_MIN_INTERVAL_MS = 15000;  // pendant la lecture, la position change toutes les 3,5 s
 const SYNC_POLL_INTERVAL_MS = 60000;
 
-// Préférences communes à tous les appareils (le mode de lecture, la vitesse ou le mode TV restent propres à chacun)
+// Préférences communes à tous les appareils (le mode de lecture, la vitesse, le mode TV ou le moteur
+// de rendu des sous-titres restent propres à chacun)
 const SYNCED_PREF_KEYS = [
     'animflix_default_search_type',
     'animflix_aniskip_mode',
     'animflix_autoplay_next',
     'animflix_pref_release_groups',
     'animflix_pref_resolution',
-    'animflix_theme_color'
+    'animflix_theme_color',
+    'animflix_sub_style',           // style des sous-titres (sans le moteur de rendu : animflix_sub_renderer)
+    'animflix_show_nsfw',           // filtre 18+
+    'animflix_discover_hide_list'   // Découverte : « Masquer ma liste AniList »
 ];
+
+// Préférences changées par la synchro : chaque module réapplique la sienne (événement animflix:prefs-synced)
+function notifyPrefsSynced(keys) {
+    if (!keys.length || typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return;
+    try {
+        window.dispatchEvent(new CustomEvent('animflix:prefs-synced', { detail: { keys } }));
+    } catch (e) {}
+}
 
 let cloudSyncRunning = null;    // Promise de la synchro en cours
 let cloudSyncRerun = false;     // une modification est arrivée pendant la synchro
@@ -117,13 +129,17 @@ function getSyncCollection(ns) {
                     .map(p => ({ key: p.key, data: { value: p.value }, updatedAt: null }));
             },
             write(map) {
+                const changed = [];
                 SYNCED_PREF_KEYS.forEach(k => {
                     try {
+                        const before = localStorage.getItem(k);
                         const entry = map.get(k);
                         if (entry && typeof entry.value === 'string') localStorage.setItem(k, entry.value);
                         else localStorage.removeItem(k);
+                        if (localStorage.getItem(k) !== before) changed.push(k);
                     } catch (e) {}
                 });
+                notifyPrefsSynced(changed);
             }
         };
     }

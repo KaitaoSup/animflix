@@ -193,3 +193,56 @@ describe('Synchro multi-appareils (front + stockage serveur)', () => {
     assert.deepEqual(server.pull(2, 0).items.map(i => i.key), ['k_f1']);
   });
 });
+
+describe('Synchro des préférences : sous-titres, 18+, Découverte', () => {
+  const styleSrc = fs.readFileSync(path.join(FRONT, 'subtitles/style.js'), 'utf8');
+
+  // Appareil qui écoute l'événement animflix:prefs-synced (comme le lecteur et l'accueil)
+  function listeningDevice(server) {
+    const device = createDevice(server);
+    const events = [];
+    device.ctx.CustomEvent = class { constructor(type, init) { this.type = type; this.detail = init?.detail; } };
+    device.ctx.window.dispatchEvent = (ev) => { events.push({ type: ev.type, keys: [...ev.detail.keys] }); return true; };
+    return { ...device, events };
+  }
+
+  test('style des sous-titres, filtre 18+ et « Masquer ma liste » passent d\'un appareil à l\'autre', async () => {
+    const server = createServer();
+    const a = createDevice(server);
+    const b = listeningDevice(server);
+    a.storage.set('animflix_sub_style', JSON.stringify({ size: '1.6rem', color: '#ffee00' }));
+    a.storage.set('animflix_show_nsfw', 'true');
+    a.storage.set('animflix_discover_hide_list', '1');
+    a.storage.set('animflix_sub_renderer', 'vtt');
+    await a.sync();
+    await b.sync();
+
+    assert.equal(b.storage.get('animflix_sub_style'), JSON.stringify({ size: '1.6rem', color: '#ffee00' }));
+    assert.equal(b.storage.get('animflix_show_nsfw'), 'true');
+    assert.equal(b.storage.get('animflix_discover_hide_list'), '1');
+    // Le moteur de rendu reste propre à chaque appareil
+    assert.equal(b.storage.has('animflix_sub_renderer'), false);
+    assert.deepEqual(b.events, [{
+      type: 'animflix:prefs-synced',
+      keys: ['animflix_sub_style', 'animflix_show_nsfw', 'animflix_discover_hide_list']
+    }]);
+  });
+
+  test('une ancienne sauvegarde du style : le moteur passe dans sa propre clé, le style partagé ne le contient plus', () => {
+    const storage = new Map([['animflix_sub_style', JSON.stringify({ renderer: 'vtt', size: '1.6rem' })]]);
+    const ctx = vm.createContext({
+      localStorage: { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, String(v)), removeItem: k => storage.delete(k) },
+      window: { addEventListener() {} },
+      document: { getElementById: () => null, head: { appendChild() {} }, createElement: () => ({}) },
+      isLibassActive: () => false
+    });
+    // style.js exporte aussi des fonctions définies dans les autres fichiers des sous-titres : déclarées vides ici
+    const exported = [...styleSrc.matchAll(/window\.(\w+) = \1;/g)].map(m => m[1]);
+    vm.runInContext(`var ${exported.join(', ')};\n` + styleSrc, ctx);
+    const style = JSON.parse(JSON.stringify(vm.runInContext('readSavedSubStyle()', ctx)));
+    assert.equal(style.renderer, 'vtt');
+    assert.equal(style.size, '1.6rem');
+    assert.equal(storage.get('animflix_sub_renderer'), 'vtt');
+    assert.deepEqual(JSON.parse(storage.get('animflix_sub_style')), { size: '1.6rem' });
+  });
+});
