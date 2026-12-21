@@ -807,237 +807,258 @@
       <div class="anilist-modal-content settings-modal-card">
           <div class="anilist-modal-header">
               <div class="anilist-modal-title">
-                  <span>⚙️ Paramètres & Préférences</span>
+                  <span>⚙️ Paramètres</span>
               </div>
               <button class="anilist-modal-close" onclick="closeSettingsModal()" aria-label="Fermer">&times;</button>
           </div>
+          <!-- Onglets des réglages (js/settings-sections.js) -->
+          <div class="settings-nav" role="tablist" aria-label="Sections des paramètres">
+              <button type="button" class="settings-nav-btn" role="tab" id="settingsTab-general" data-section="general" aria-controls="settingsSection-general">Profil &amp; apparence</button>
+              <button type="button" class="settings-nav-btn" role="tab" id="settingsTab-playback" data-section="playback" aria-controls="settingsSection-playback">Lecture</button>
+              <button type="button" class="settings-nav-btn" role="tab" id="settingsTab-sources" data-section="sources" aria-controls="settingsSection-sources">Sources</button>
+              <button type="button" class="settings-nav-btn" role="tab" id="settingsTab-notifications" data-section="notifications" aria-controls="settingsSection-notifications">Notifications</button>
+              <button type="button" class="settings-nav-btn" role="tab" id="settingsTab-server" data-section="server" aria-controls="settingsSection-server">Serveur</button>
+          </div>
           <div class="settings-modal-body">
-              <!-- Gestion des profils utilisateurs -->
-              <div class="settings-profiles-group">
-                  <div class="settings-profiles-header">
-                      <span style="font-weight: 700; color: var(--text); font-size: 13.5px;">👥 Profil Utilisateur :</span>
-                      <button type="button" class="btn-add-profile" onclick="openAddProfileModal()" title="Créer un nouveau profil">+ Nouveau profil</button>
-                  </div>
-                  <div id="settingsProfileList" class="settings-profiles-chips">
-                      <!-- Rempli dynamiquement -->
-                  </div>
-              </div>
+              <p class="settings-scope-note" id="settingsScopeNote"></p>
 
-              <!-- Couleur d'interface préférée -->
-              <div class="settings-group">
-                  <div class="settings-label">
-                      <span>🎨 Couleur de l'interface :</span>
-                      <label class="theme-custom-picker" title="Choisir une couleur personnalisée">
-                          <input type="color" id="prefThemeColor" value="#e50914" oninput="previewThemeColor(this.value)" onchange="commitThemeColor(this.value)">
-                          <span>Personnalisée…</span>
+              <!-- ===== PROFIL & APPARENCE ===== -->
+              <section class="settings-section" id="settingsSection-general" data-section="general" role="tabpanel" aria-labelledby="settingsTab-general">
+                  <!-- Gestion des profils utilisateurs -->
+                  <div class="settings-profiles-group">
+                      <div class="settings-profiles-header">
+                          <span class="settings-title" data-scope="synced">👥 Profils</span>
+                          <button type="button" class="btn-add-profile" onclick="openAddProfileModal()" title="Créer un nouveau profil">+ Nouveau profil</button>
+                      </div>
+                      <div id="settingsProfileList" class="settings-profiles-chips">
+                          <!-- Rempli dynamiquement -->
+                      </div>
+                  </div>
+
+                  <!-- Couleur d'interface préférée -->
+                  <div class="settings-group">
+                      <div class="settings-label">
+                          <span data-scope="synced">🎨 Couleur de l'interface</span>
+                          <label class="theme-custom-picker" title="Choisir une couleur personnalisée">
+                              <input type="color" id="prefThemeColor" value="#e50914" oninput="previewThemeColor(this.value)" onchange="commitThemeColor(this.value)">
+                              <span>Personnalisée…</span>
+                          </label>
+                      </div>
+                      <div id="themeColorSwatches" class="theme-swatches" role="radiogroup" aria-label="Couleur de l'interface"></div>
+                      <label class="theme-anime-accent">
+                          <input type="checkbox" id="prefAnimeAccent" checked onchange="setAnimeAccentEnabled(this.checked)">
+                          <span data-scope="device">Fiches anime aux couleurs de leur affiche</span>
                       </label>
                   </div>
-                  <div id="themeColorSwatches" class="theme-swatches" role="radiogroup" aria-label="Couleur de l'interface"></div>
-                  <label class="theme-anime-accent">
-                      <input type="checkbox" id="prefAnimeAccent" checked onchange="setAnimeAccentEnabled(this.checked)">
-                      <span>Fiches anime aux couleurs de leur affiche</span>
-                  </label>
-              </div>
 
-              <!-- Fond de l'interface (propre à cet appareil) -->
-              <div class="settings-group">
-                  <label class="settings-label">
-                      <span>🌑 Fond :</span>
-                      <select id="prefBackgroundTheme" class="settings-select" onchange="setBackgroundTheme(this.value)">
-                          <option value="dark">Sombre (par défaut)</option>
-                          <option value="oled">Noir OLED (noir pur, économise la batterie)</option>
-                      </select>
-                  </label>
-              </div>
-
-              <!-- Langue de recherche par défaut -->
-              <div class="settings-group">
-                  <label class="settings-label">
-                      <span>🌐 Filtre de recherche par défaut :</span>
-                      <select id="prefDefaultSearchType" class="settings-select" onchange="saveUserSettings()">
-                          <option value="vostfr">VOSTFR (Recommandé)</option>
-                          <option value="vf">VF (Version Française)</option>
-                          <option value="multisub">Multi-Sub</option>
-                          <option value="sub">VOSTA (Anglais)</option>
-                      </select>
-                  </label>
-              </div>
-
-              <!-- Préférences de release : tri « Mes préférences » des résultats Nyaa -->
-              <div class="settings-group">
-                  <label class="settings-label">
-                      <span>💜 Groupes de release préférés (par ordre de priorité) :</span>
-                      <input type="text" id="prefReleaseGroups" class="settings-select" placeholder="ex : Erai-raws, SubsPlease, Tsundere-Raws" autocomplete="off" spellcheck="false" onchange="saveUserSettings()">
-                  </label>
-              </div>
-
-              <div class="settings-group">
-                  <label class="settings-label">
-                      <span>📺 Résolution préférée :</span>
-                      <select id="prefResolution" class="settings-select" onchange="saveUserSettings()">
-                          <option value="any">Indifférent</option>
-                          <option value="1080p">1080p Full HD</option>
-                          <option value="720p">720p HD (plus léger)</option>
-                          <option value="2160p">2160p 4K</option>
-                      </select>
-                  </label>
-              </div>
-
-              <!-- Mode de streaming par défaut -->
-              <div class="settings-group">
-                  <label class="settings-label">
-                      <span>⚡ Mode de lecture par défaut :</span>
-                      <select id="prefDefaultStreamMode" class="settings-select" onchange="saveUserSettings()">
-                          <option value="direct">⚡ Direct (0% CPU, Instantané)</option>
-                          <option value="hls">📡 HLS Adaptatif (.m3u8 - Fluide & iOS/TV)</option>
-                          <option value="transcode">🔄 Transcodage H.264 (Compatibilité max)</option>
-                      </select>
-                  </label>
-              </div>
-
-              <!-- AniSkip Génériques -->
-              <div class="settings-group">
-                  <label class="settings-label">
-                      <span>⏭️ Passage opening, récap, ending et aperçu (AniSkip & chapitres) :</span>
-                      <select id="prefAniSkipMode" class="settings-select" onchange="saveUserSettings()">
-                          <option value="button">Bouton discret à l'écran (Recommandé)</option>
-                          <option value="auto">Passage 100% Automatique</option>
-                          <option value="disabled">Désactivé</option>
-                      </select>
-                  </label>
-              </div>
-
-              <!-- Enchaînement automatique -->
-              <div class="settings-group">
-                  <label class="settings-label">
-                      <span>🍿 Enchaînement Épisode Suivant (Binge) :</span>
-                      <select id="prefAutoplayNext" class="settings-select" onchange="saveUserSettings()">
-                          <option value="enabled">Activé (Compte à rebours 5s)</option>
-                          <option value="disabled">Désactivé</option>
-                      </select>
-                  </label>
-              </div>
-
-              <!-- Notifications de nouveaux épisodes -->
-              <div class="settings-group">
-                  <div style="font-size: 13.5px; font-weight: 700; color: var(--text); margin-bottom: 6px;">🔔 Notifications de nouveaux épisodes</div>
-                  <div id="settingsNotifContent" style="font-size: 12px; color: var(--text-muted); line-height: 1.5;">Chargement...</div>
-              </div>
-
-              <!-- Vitesse par défaut -->
-              <div class="settings-group">
-                  <label class="settings-label">
-                      <span>⚡ Vitesse de lecture par défaut :</span>
-                      <select id="prefDefaultSpeed" class="settings-select" onchange="saveUserSettings()">
-                          <option value="1">1.0x (Normale)</option>
-                          <option value="1.25">1.25x</option>
-                          <option value="1.5">1.5x</option>
-                          <option value="2">2.0x</option>
-                      </select>
-                  </label>
-              </div>
-
-              <!-- Mode Nuit / Boost Voix -->
-              <div class="settings-group">
-                  <label class="settings-label">
-                      <span>🎙️ Boost des Voix / Mode Nuit par défaut :</span>
-                      <select id="prefDefaultVoiceBoost" class="settings-select" onchange="saveUserSettings()">
-                          <option value="disabled">Désactivé (Son original)</option>
-                          <option value="enabled">Activé (Égalisation & boost des dialogues)</option>
-                      </select>
-                  </label>
-              </div>
-
-              <!-- Mode TV & Télécommande ("10-foot UI") -->
-              <div class="settings-group">
-                  <label class="settings-label">
-                      <span>📺 Mode Téléviseur & Canapé ("10-foot UI") :</span>
-                      <select id="prefTvMode" class="settings-select" onchange="onTvModePrefChange(this.value)">
-                          <option value="auto">Détection Automatique (Android TV / Écran)</option>
-                          <option value="enabled">Activé en permanence (Polices agrandies & focus net)</option>
-                          <option value="disabled">Désactivé (Interface tactile / bureau standard)</option>
-                      </select>
-                  </label>
-              </div>
-
-              <!-- Aide des raccourcis clavier (js/shortcuts.js) -->
-              <div class="settings-group settings-shortcuts-row">
-                  <button type="button" class="btn-secondary btn-shortcuts-help" onclick="closeSettingsModal(); showShortcutsHelp();">
-                      <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>
-                      Raccourcis clavier <kbd>?</kbd>
-                  </button>
-              </div>
-
-              <!-- Sources Torrent & Résilience (Multi-sources) -->
-              <div class="settings-group" style="border-top: 1px solid var(--border); padding-top: 14px; margin-top: 14px;">
-                  <div style="font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
-                      <span>🌐 Sources Torrent & Résilience</span>
+                  <!-- Fond de l'interface -->
+                  <div class="settings-group">
+                      <label class="settings-label">
+                          <span data-scope="device">🌑 Fond</span>
+                          <select id="prefBackgroundTheme" class="settings-select" onchange="setBackgroundTheme(this.value)">
+                              <option value="dark">Sombre (par défaut)</option>
+                              <option value="oled">Noir OLED (noir pur, économise la batterie)</option>
+                          </select>
+                      </label>
                   </div>
-                  <label class="settings-label">
-                      <span>Stratégie de recherche multi-sources :</span>
-                      <select id="prefTorrentSourceMode" class="settings-select" onchange="saveTorrentSourceSettings()">
-                          <option value="resilient">🌐 Cascade résiliente (Nyaa + Repli Auto TokyoTosho / Torznab - Recommandé)</option>
-                          <option value="aggregate">⚡ Agrégation multi-sources (Recherche simultanée combinée)</option>
-                          <option value="nyaa_only">Nyaa.si uniquement</option>
-                      </select>
-                  </label>
-                  <div style="font-size: 11px; color: var(--text-faint); margin-top: 4px; line-height: 1.4;">
-                      Bascule automatiquement sur Tokyo Toshokan si Nyaa est bloqué ou ne renvoie aucun résultat.
+
+                  <!-- Mode TV & Télécommande ("10-foot UI") -->
+                  <div class="settings-group">
+                      <label class="settings-label">
+                          <span data-scope="device">📺 Mode TV et télécommande</span>
+                          <select id="prefTvMode" class="settings-select" onchange="onTvModePrefChange(this.value)">
+                              <option value="auto">Détection automatique (Android TV / écran)</option>
+                              <option value="enabled">Toujours activé (polices agrandies, focus net)</option>
+                              <option value="disabled">Désactivé (interface tactile / bureau)</option>
+                          </select>
+                      </label>
                   </div>
-                  <div id="torrentSettingsLockNote" style="display: none; font-size: 11.5px; color: #f5c518; margin-top: 6px;">
+
+                  <!-- Aide des raccourcis clavier (js/shortcuts.js) -->
+                  <div class="settings-group settings-shortcuts-row">
+                      <button type="button" class="btn-secondary btn-shortcuts-help" onclick="closeSettingsModal(); showShortcutsHelp();">
+                          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>
+                          Raccourcis clavier <kbd>?</kbd>
+                      </button>
+                  </div>
+              </section>
+
+              <!-- ===== LECTURE ===== -->
+              <section class="settings-section" id="settingsSection-playback" data-section="playback" role="tabpanel" aria-labelledby="settingsTab-playback" hidden>
+                  <!-- Mode de streaming par défaut -->
+                  <div class="settings-group">
+                      <label class="settings-label">
+                          <span data-scope="device">⚡ Mode de lecture par défaut</span>
+                          <select id="prefDefaultStreamMode" class="settings-select" onchange="saveUserSettings()">
+                              <option value="direct">⚡ Direct (0% CPU, Instantané)</option>
+                              <option value="hls">📡 HLS Adaptatif (.m3u8 - Fluide & iOS/TV)</option>
+                              <option value="transcode">🔄 Transcodage H.264 (Compatibilité max)</option>
+                          </select>
+                      </label>
+                  </div>
+
+                  <!-- Vitesse par défaut -->
+                  <div class="settings-group">
+                      <label class="settings-label">
+                          <span data-scope="device">⏩ Vitesse de lecture par défaut</span>
+                          <select id="prefDefaultSpeed" class="settings-select" onchange="saveUserSettings()">
+                              <option value="1">1.0x (Normale)</option>
+                              <option value="1.25">1.25x</option>
+                              <option value="1.5">1.5x</option>
+                              <option value="2">2.0x</option>
+                          </select>
+                      </label>
+                  </div>
+
+                  <!-- Mode Nuit / Boost Voix -->
+                  <div class="settings-group">
+                      <label class="settings-label">
+                          <span data-scope="device">🎙️ Boost des voix / mode nuit par défaut</span>
+                          <select id="prefDefaultVoiceBoost" class="settings-select" onchange="saveUserSettings()">
+                              <option value="disabled">Désactivé (son original)</option>
+                              <option value="enabled">Activé (égalisation et boost des dialogues)</option>
+                          </select>
+                      </label>
+                  </div>
+
+                  <!-- AniSkip Génériques -->
+                  <div class="settings-group">
+                      <label class="settings-label">
+                          <span data-scope="synced">⏭️ Passage opening, récap, ending et aperçu</span>
+                          <select id="prefAniSkipMode" class="settings-select" onchange="saveUserSettings()">
+                              <option value="button">Bouton discret à l'écran (recommandé)</option>
+                              <option value="auto">Passage automatique</option>
+                              <option value="disabled">Désactivé</option>
+                          </select>
+                      </label>
+                  </div>
+
+                  <!-- Enchaînement automatique -->
+                  <div class="settings-group">
+                      <label class="settings-label">
+                          <span data-scope="synced">🍿 Enchaînement de l'épisode suivant</span>
+                          <select id="prefAutoplayNext" class="settings-select" onchange="saveUserSettings()">
+                              <option value="enabled">Activé (compte à rebours)</option>
+                              <option value="disabled">Désactivé</option>
+                          </select>
+                      </label>
+                  </div>
+              </section>
+
+              <!-- ===== SOURCES ===== -->
+              <section class="settings-section" id="settingsSection-sources" data-section="sources" role="tabpanel" aria-labelledby="settingsTab-sources" hidden>
+                  <!-- Langue de recherche par défaut -->
+                  <div class="settings-group">
+                      <label class="settings-label">
+                          <span data-scope="synced">🌐 Langue par défaut des sources</span>
+                          <select id="prefDefaultSearchType" class="settings-select" onchange="saveUserSettings()">
+                              <option value="vostfr">VOSTFR (Recommandé)</option>
+                              <option value="vf">VF (Version Française)</option>
+                              <option value="multisub">Multi-Sub</option>
+                              <option value="sub">VOSTA (Anglais)</option>
+                          </select>
+                      </label>
+                  </div>
+
+                  <!-- Préférences de release : tri « Mes préférences » des résultats Nyaa -->
+                  <div class="settings-group">
+                      <label class="settings-label">
+                          <span data-scope="synced">💜 Groupes de release préférés (par ordre de priorité)</span>
+                          <input type="text" id="prefReleaseGroups" class="settings-select" placeholder="ex : Erai-raws, SubsPlease, Tsundere-Raws" autocomplete="off" spellcheck="false" onchange="saveUserSettings()">
+                      </label>
+                  </div>
+
+                  <div class="settings-group">
+                      <label class="settings-label">
+                          <span data-scope="synced">📺 Résolution préférée</span>
+                          <select id="prefResolution" class="settings-select" onchange="saveUserSettings()">
+                              <option value="any">Indifférent</option>
+                              <option value="1080p">1080p Full HD</option>
+                              <option value="720p">720p HD (plus léger)</option>
+                              <option value="2160p">2160p 4K</option>
+                          </select>
+                      </label>
+                  </div>
+              </section>
+
+              <!-- ===== NOTIFICATIONS ===== -->
+              <section class="settings-section" id="settingsSection-notifications" data-section="notifications" role="tabpanel" aria-labelledby="settingsTab-notifications" hidden>
+                  <!-- Notifications de nouveaux épisodes -->
+                  <div class="settings-group">
+                      <div class="settings-title" data-scope="device">🔔 Notifications de nouveaux épisodes</div>
+                      <div id="settingsNotifContent" style="font-size: 12px; color: var(--text-muted); line-height: 1.5;">Chargement...</div>
+                  </div>
+              </section>
+
+              <!-- ===== SERVEUR ===== -->
+              <section class="settings-section" id="settingsSection-server" data-section="server" role="tabpanel" aria-labelledby="settingsTab-server" hidden>
+                  <div id="torrentSettingsLockNote" class="settings-lock-note" style="display: none;">
                       🔒 Réglages communs à tout le serveur : seul l'administrateur peut les modifier.
                   </div>
-              </div>
 
-              <!-- Miroirs Nyaa -->
-              <div class="settings-group">
-                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                      <span style="font-size: 12px; font-weight: 600; color: var(--text-soft);">Miroirs Nyaa.si disponibles :</span>
-                      <button type="button" class="btn-sub-style" style="padding: 3px 8px; font-size: 11px;" onclick="testNyaaMirrorsUI()">
-                          🔄 Tester les miroirs
-                      </button>
+                  <!-- Informations Système & Serveur -->
+                  <div class="settings-server-info" id="settingsServerInfo">
+                      <div class="settings-server-title">🖥️ Statut serveur et décodeur</div>
+                      <div id="settingsServerStatusContent" style="font-size: 12px; color: var(--text-muted); margin-top: 6px; line-height: 1.5;">
+                          Chargement des informations serveur...
+                      </div>
+                      <div class="settings-server-actions" id="settingsServerActions" hidden>
+                          <button type="button" class="btn-sub-style" onclick="cleanTorrServerCache()" title="Libère la RAM, le cache de streaming, les sous-titres et miniatures en cache">
+                              🧹 Purger le cache TorrServer
+                          </button>
+                      </div>
                   </div>
-                  <div id="nyaaMirrorsList" style="font-size: 11px; color: var(--text-muted); background: rgba(0,0,0,0.3); padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border);">
-                      Miroir actif : <span id="activeNyaaMirrorLabel" style="color: #46d369; font-weight: bold;">Chargement...</span>
-                  </div>
-              </div>
 
-              <!-- Torznab (Jackett / Prowlarr) -->
-              <div class="settings-group">
-                  <div style="font-size: 13px; font-weight: 600; color: var(--text-soft); margin-bottom: 4px;">
-                      🔌 Indexeur Torznab (Jackett / Prowlarr) — <i>Optionnel</i>
+                  <!-- Sources Torrent & Résilience (Multi-sources) -->
+                  <div class="settings-group">
+                      <label class="settings-label">
+                          <span data-scope="server">🌐 Stratégie de recherche multi-sources</span>
+                          <select id="prefTorrentSourceMode" class="settings-select" onchange="saveTorrentSourceSettings()">
+                              <option value="resilient">🌐 Cascade résiliente (Nyaa + Repli Auto TokyoTosho / Torznab - Recommandé)</option>
+                              <option value="aggregate">⚡ Agrégation multi-sources (Recherche simultanée combinée)</option>
+                              <option value="nyaa_only">Nyaa.si uniquement</option>
+                          </select>
+                      </label>
+                      <div class="settings-hint">
+                          Bascule automatiquement sur Tokyo Toshokan si Nyaa est bloqué ou ne renvoie aucun résultat.
+                      </div>
                   </div>
-                  <div style="font-size: 11px; color: var(--text-faint); margin-bottom: 8px;">
-                      Idéal pour les releases VF et trackers privés francophones (Sharewood, YggTorrent, etc.).
-                  </div>
-                  <label class="settings-label" style="margin-bottom: 8px;">
-                      <span>URL API Torznab :</span>
-                      <input type="text" id="prefTorznabUrl" class="settings-select" placeholder="ex: http://192.168.1.50:9696/1/api ou http://localhost:9117/api/v2.0/indexers/all/results/torznab" autocomplete="off" spellcheck="false" onchange="saveTorrentSourceSettings()">
-                  </label>
-                  <label class="settings-label" style="margin-bottom: 8px;">
-                      <span>Clé API Torznab :</span>
-                      <input type="password" id="prefTorznabApiKey" class="settings-select" placeholder="Clé API Jackett ou Prowlarr" autocomplete="new-password" onchange="saveTorrentSourceSettings()">
-                  </label>
-                  <div style="display: flex; gap: 8px; align-items: center; margin-top: 6px;">
-                      <button type="button" id="torznabTestBtn" class="btn-sub-style" style="padding: 5px 12px; font-size: 12px;" onclick="testTorznabUI()">
-                          🔌 Tester la connexion
-                      </button>
-                      <span id="torznabTestStatus" style="font-size: 12px;"></span>
-                  </div>
-              </div>
 
-              <!-- Informations Système & Serveur -->
-              <div class="settings-server-info" id="settingsServerInfo">
-                  <div class="settings-server-title">🖥️ Statut Serveur & Décodeur</div>
-                  <div id="settingsServerStatusContent" style="font-size: 12px; color: var(--text-muted); margin-top: 6px; line-height: 1.5;">
-                      Chargement des informations serveur...
+                  <!-- Miroirs Nyaa -->
+                  <div class="settings-group">
+                      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px;">
+                          <span class="settings-subtitle">Miroirs Nyaa.si disponibles</span>
+                          <button type="button" class="btn-sub-style" style="padding: 3px 8px; font-size: 11px;" onclick="testNyaaMirrorsUI()">
+                              🔄 Tester les miroirs
+                          </button>
+                      </div>
+                      <div id="nyaaMirrorsList" style="font-size: 11px; color: var(--text-muted); background: rgba(0,0,0,0.3); padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border);">
+                          Miroir actif : <span id="activeNyaaMirrorLabel" style="color: #46d369; font-weight: bold;">Chargement...</span>
+                      </div>
                   </div>
-                  <div class="settings-server-actions" id="settingsServerActions" hidden>
-                      <button type="button" class="btn-sub-style" onclick="cleanTorrServerCache()" title="Libère la RAM, le cache de streaming, les sous-titres et miniatures en cache">
-                          🧹 Purger le cache TorrServer
-                      </button>
+
+                  <!-- Torznab (Jackett / Prowlarr) -->
+                  <div class="settings-group">
+                      <div class="settings-subtitle" data-scope="server">🔌 Indexeur Torznab (Jackett / Prowlarr) — <i>optionnel</i></div>
+                      <div class="settings-hint" style="margin: 2px 0 8px;">
+                          Idéal pour les releases VF et trackers privés francophones (Sharewood, YggTorrent, etc.).
+                      </div>
+                      <label class="settings-label" style="margin-bottom: 8px;">
+                          <span>URL API Torznab</span>
+                          <input type="text" id="prefTorznabUrl" class="settings-select" placeholder="ex: http://192.168.1.50:9696/1/api ou http://localhost:9117/api/v2.0/indexers/all/results/torznab" autocomplete="off" spellcheck="false" onchange="saveTorrentSourceSettings()">
+                      </label>
+                      <label class="settings-label" style="margin-bottom: 8px;">
+                          <span>Clé API Torznab</span>
+                          <input type="password" id="prefTorznabApiKey" class="settings-select" placeholder="Clé API Jackett ou Prowlarr" autocomplete="new-password" onchange="saveTorrentSourceSettings()">
+                      </label>
+                      <div style="display: flex; gap: 8px; align-items: center; margin-top: 6px;">
+                          <button type="button" id="torznabTestBtn" class="btn-sub-style" style="padding: 5px 12px; font-size: 12px;" onclick="testTorznabUI()">
+                              🔌 Tester la connexion
+                          </button>
+                          <span id="torznabTestStatus" style="font-size: 12px;"></span>
+                      </div>
                   </div>
-              </div>
+              </section>
           </div>
       </div>
   </div>
@@ -1153,6 +1174,7 @@
   <script src="/js/icons.js?v={{ASSET_VERSION}}"></script>
   <script src="/js/auth.js?v={{ASSET_VERSION}}"></script>
   <script src="/js/app.js?v={{ASSET_VERSION}}"></script>
+  <script src="/js/settings-sections.js?v={{ASSET_VERSION}}"></script>
   <script src="/js/ui.js?v={{ASSET_VERSION}}"></script>
   <script src="/js/subtitles/libass.js?v={{ASSET_VERSION}}"></script>
   <script src="/js/subtitles/vtt.js?v={{ASSET_VERSION}}"></script>

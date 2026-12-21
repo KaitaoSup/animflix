@@ -723,7 +723,9 @@
     .ui-dialog-actions > button { flex: 1; min-height: 44px; }
 
     /* Paramètres : libellé au-dessus, champ pleine largeur */
-    .settings-modal-card { max-height: 92dvh; }
+    .settings-modal-card { max-height: 92dvh; height: 92dvh; }
+    .settings-nav { margin: -4px calc(-1 * var(--m-gutter, 16px)) 12px; padding: 0 var(--m-gutter, 16px); }
+    .settings-nav-btn { min-height: 38px; }
     .settings-label { flex-direction: column; align-items: stretch; gap: 6px; }
     .settings-label .settings-select, .settings-group .settings-select { width: 100%; max-width: none; min-height: 42px; }
     .settings-profiles-header { gap: 8px; flex-wrap: wrap; }

@@ -22,6 +22,7 @@ const PRECACHE_ASSETS = [
   '/js/icons.js',
   '/js/auth.js',
   '/js/app.js',
+  '/js/settings-sections.js',
   '/js/ui.js',
   '/js/subtitles/libass.js',
   '/js/subtitles/vtt.js',

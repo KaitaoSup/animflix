@@ -701,6 +701,7 @@ function toggleSettingsModal() {
         loadTorrentSettings();
         fetchServerStatus();
         if (typeof renderNotificationSettings === 'function') renderNotificationSettings();
+        if (typeof prepareSettingsModal === 'function') prepareSettingsModal();
         modal.style.display = 'flex';
     }
 }
