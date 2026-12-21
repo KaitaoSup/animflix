@@ -1529,3 +1529,10 @@
     cursor: auto;
     z-index: 360;
 }
+
+/* --- ÉPISODE PRÉCÉDENT / SUIVANT (js/player/next-episode.js) --- */
+.player-btn-epnav .ui-icon { width: 18px; height: 18px; }
+.player-btn-epnav[hidden] { display: none; }
+.player-btn-epnav:disabled { opacity: 0.35; cursor: default; }
+.player-btn-epnav:disabled:hover { background: transparent; }
+.player-btn-epnav:disabled:active { transform: none; }

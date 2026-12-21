@@ -24,6 +24,11 @@
 
     // keys : libellés affichés dans l'aide ; bindings : [test de l'événement, action]
     const PLAYER_SHORTCUTS = [
+        // Avant M, P, N… : Maj+N / Maj+P ne doivent pas déclencher le boost vocal ni l'image dans l'image
+        { keys: ['Maj+P', 'Maj+N'], label: 'Épisode précédent / suivant', bindings: [
+            [e => e.shiftKey && e.key.toLowerCase() === 'p', () => { if (typeof playPreviousEpisode === 'function') playPreviousEpisode(); }],
+            [e => e.shiftKey && e.key.toLowerCase() === 'n', () => { if (typeof playNextEpisodeDirect === 'function') playNextEpisodeDirect(); }]
+        ] },
         { keys: ['Espace'], label: 'Lecture / pause', bindings: [[e => e.code === 'Space', () => toggleCustomPlayPause()]] },
         { keys: ['←', '→'], label: 'Reculer / avancer de 10 s', bindings: [
             [e => e.key === 'ArrowLeft', () => jumpSeekRelative(-10)],

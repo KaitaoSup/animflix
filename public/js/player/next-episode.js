@@ -306,3 +306,83 @@
         }
     }
 
+
+    // --- ÉPISODE PRÉCÉDENT / SUIVANT (BOUTONS DE LA BARRE, MAJ+P / MAJ+N, TÉLÉCOMMANDE) ---
+
+    /**
+     * Ce qui précède l'épisode en cours : { kind: 'pack', file, label } (fichier précédent du même torrent),
+     * { kind: 'search', epNum, label } (recherche de l'épisode) ou null (premier épisode, ou épisode inconnu)
+     */
+    function resolvePreviousEpisodeTarget() {
+        const curEp = currentDetectedEpisode;
+        if (Array.isArray(window._currentPackFiles) && window._currentPackFiles.length > 1) {
+            let prevFile = curEp ? window._currentPackFiles.find(f => f.episode === curEp - 1) : null;
+            if (!prevFile) {
+                const curIdx = window._currentPackFiles.findIndex(f => f.id === currentActiveFileIndex);
+                // Repli sur l'ordre du pack seulement si ce fichier n'est pas un épisode d'avant le 1
+                const candidate = curIdx > 0 ? window._currentPackFiles[curIdx - 1] : null;
+                if (candidate && !(curEp && candidate.episode && candidate.episode >= curEp)) prevFile = candidate;
+            }
+            if (prevFile) return { kind: 'pack', file: prevFile, label: prevFile.label || (prevFile.episode ? 'Épisode ' + prevFile.episode : prevFile.name) };
+        }
+        if (currentAnimeItem && curEp > 1) {
+            return { kind: 'search', epNum: curEp - 1, label: `Épisode ${curEp - 1}` };
+        }
+        return null;
+    }
+
+    function adjacentEpisodeTarget(direction) {
+        return direction < 0 ? resolvePreviousEpisodeTarget() : resolveNextEpisodeTarget();
+    }
+
+    // Lance tout de suite l'épisode voisin (sans le compte à rebours de fin d'épisode)
+    async function playAdjacentEpisode(direction) {
+        const target = adjacentEpisodeTarget(direction);
+        if (!target) {
+            showToast(direction < 0 ? '⏮ Pas d\'épisode précédent' : '⏭ Pas d\'épisode suivant');
+            return;
+        }
+        if (target.kind === 'finished') {
+            const epKey = window._currentPlayingEpisodeKey;
+            const sequel = await findSequelMedia(currentAnilistMedia?.id);
+            if (window._currentPlayingEpisodeKey !== epKey) return; // autre épisode lancé entre-temps
+            if (sequel) playSequelFirstEpisode(sequel);
+            else showToast('🎉 C\'était le dernier épisode : pas de saison suivante pour l\'instant');
+            return;
+        }
+        if (target.kind === 'pack') playNextPackEpisode(target.file);
+        else playNextEpisodeSearch(target.epNum);
+    }
+
+    function playPreviousEpisode() { return playAdjacentEpisode(-1); }
+    function playNextEpisodeDirect() { return playAdjacentEpisode(1); }
+
+    // État des boutons ⏮ / ⏭ : masqués hors d'un anime, grisés sans épisode voisin
+    function refreshEpisodeNavButtons() {
+        const show = !!currentAnimeItem;
+        const tooltip = {
+            '-1': (t) => t ? `${t.label} [Maj+P]` : 'Pas d\'épisode précédent',
+            '1': (t) => {
+                if (!t) return 'Pas d\'épisode suivant';
+                if (t.kind === 'finished') return 'Saison suivante [Maj+N]';
+                return `${t.label} [Maj+N]`;
+            }
+        };
+        for (const [id, direction] of [['playerPrevEpBtn', -1], ['playerNextEpBtn', 1]]) {
+            const btn = document.getElementById(id);
+            if (!btn) continue;
+            btn.hidden = !show;
+            if (!show) continue;
+            const target = adjacentEpisodeTarget(direction);
+            const label = tooltip[String(direction)](target);
+            btn.disabled = !target;
+            btn.title = label;
+            btn.setAttribute('aria-label', (direction < 0 ? 'Épisode précédent' : 'Épisode suivant') + (target ? ' : ' + label : ''));
+        }
+    }
+
+    window.playAdjacentEpisode = playAdjacentEpisode;
+    window.playPreviousEpisode = playPreviousEpisode;
+    window.playNextEpisodeDirect = playNextEpisodeDirect;
+    window.playNextEpisodeAuto = playNextEpisodeDirect; // touche « piste suivante » des télécommandes (tv.js)
+    window.refreshEpisodeNavButtons = refreshEpisodeNavButtons;

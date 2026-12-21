@@ -568,6 +568,10 @@
     #playerSpeedBtn,
     .player-bar-right > button[onclick="toggleSubtitles()"],
     #playerSleepBtn:not(.active) { display: none !important; }
+    /* Épisode suivant gardé, précédent retiré (il reste dans les commandes de l'écran verrouillé) ;
+       pastille P2P réduite au point coloré (le détail s'ouvre toujours au toucher) */
+    #playerPrevEpBtn,
+    .player-btn-p2p .p2p-hud-speed { display: none !important; }
     /* Plein écran et ⚙️ toujours visibles : seule la partie gauche se réduit si la place manque */
     .player-bar-right { flex-shrink: 0; }
     .player-bar-left { min-width: 0; overflow: hidden; }

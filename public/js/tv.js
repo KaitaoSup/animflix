@@ -564,6 +564,11 @@
             if (typeof window.playNextEpisodeAuto === 'function') window.playNextEpisodeAuto();
             return;
         }
+        if (e.key === 'MediaTrackPrevious' || e.keyCode === 177) {
+            e.preventDefault();
+            if (typeof window.playPreviousEpisode === 'function') window.playPreviousEpisode();
+            return;
+        }
 
         // Touches de navigation spatiale
         if (!isTextInput) {

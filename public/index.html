@@ -349,8 +349,14 @@
                       <div class="player-bottom-bar">
                           <!-- Gauche : Play, Saute, Volume, Boost Voix, Durée réelle -->
                           <div class="player-bar-left">
+                              <button class="player-btn player-btn-epnav" id="playerPrevEpBtn" onclick="playPreviousEpisode()" title="Épisode précédent [Maj+P]" aria-label="Épisode précédent" hidden>
+                                  <svg class="ui-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M6 5h2.2v14H6zM19 5.6v12.8a.6.6 0 0 1-.92.5L9.4 12.5a.6.6 0 0 1 0-1L18.08 5.1a.6.6 0 0 1 .92.5z"/></svg>
+                              </button>
                               <button class="player-btn" id="customPlayPauseBtn" aria-label="Lecture / pause" onclick="toggleCustomPlayPause()" title="Lecture / Pause [Espace]">
                                   <span id="customPlayIcon">▶</span>
+                              </button>
+                              <button class="player-btn player-btn-epnav" id="playerNextEpBtn" onclick="playNextEpisodeDirect()" title="Épisode suivant [Maj+N]" aria-label="Épisode suivant" hidden>
+                                  <svg class="ui-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M15.8 5H18v14h-2.2zM5 5.6v12.8a.6.6 0 0 0 .92.5l8.68-6.4a.6.6 0 0 0 0-1L5.92 5.1A.6.6 0 0 0 5 5.6z"/></svg>
                               </button>
                               <button class="player-btn" onclick="jumpSeekRelative(-10)" title="Reculer de 10s [←]">
                                   <span>↺ 10s</span>
@@ -625,7 +631,7 @@
                       </button>
                   </div>
               </div>
-              <div class="shortcuts-hint">Raccourcis : [Espace] Pause | [C] Sous-titres | [S] Style | [F] Plein écran | [P] PiP | [N] Boost Voix | [ < / > ] Vitesse | [← / →] -10s / +10s | [G / H] ST | [J / K] Audio</div>
+              <div class="shortcuts-hint">Raccourcis : [Espace] Pause | [C] Sous-titres | [S] Style | [F] Plein écran | [P] PiP | [N] Boost Voix | [Maj+P / Maj+N] Épisode préc. / suiv. | [ < / > ] Vitesse | [← / →] -10s / +10s | [G / H] ST | [J / K] Audio</div>
           </div>
       </div>
   </div>

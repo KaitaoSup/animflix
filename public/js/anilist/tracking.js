@@ -339,6 +339,8 @@
 
     // Mise à jour du bouton de tracking dans le lecteur vidéo
     function updatePlayerTrackButton() {
+        // Appelée à chaque changement d'épisode ou d'anime AniList : les boutons ⏮ / ⏭ suivent
+        if (typeof refreshEpisodeNavButtons === 'function') refreshEpisodeNavButtons();
         const btn = document.getElementById('playerTrackBtn');
         if (!btn) return;
         if (!currentAnilistMedia || !localStorage.getItem('anilist_token')) {

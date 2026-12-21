@@ -49,6 +49,7 @@
 
             if (data.isMultiFile && files.length > 1) {
                 window._currentPackFiles = files;
+                if (typeof refreshEpisodeNavButtons === 'function') refreshEpisodeNavButtons();
                 packCount.innerText = files.length;
                 packSection.style.display = 'block';
 

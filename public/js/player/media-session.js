@@ -35,26 +35,15 @@
                 }
             }],
             ['previoustrack', () => {
-                if (Array.isArray(window._currentPackFiles) && window._currentPackFiles.length > 1) {
-                    const curEp = currentDetectedEpisode;
-                    let prevFile = window._currentPackFiles.find(f => f.episode === curEp - 1);
-                    if (!prevFile) {
-                        const curIdx = window._currentPackFiles.findIndex(f => f.id === currentActiveFileIndex);
-                        if (curIdx > 0) {
-                            prevFile = window._currentPackFiles[curIdx - 1];
-                        }
-                    }
-                    if (prevFile && typeof playNextPackEpisode === 'function') {
-                        playNextPackEpisode(prevFile);
-                        return;
-                    }
+                // Épisode précédent (pack ou recherche), sinon retour au début de l'épisode
+                if (typeof resolvePreviousEpisodeTarget === 'function' && resolvePreviousEpisodeTarget()) {
+                    playPreviousEpisode();
+                    return;
                 }
                 seekVideoTo(0, true);
             }],
             ['nexttrack', () => {
-                if (typeof triggerNextEpisodeOverlay === 'function') {
-                    triggerNextEpisodeOverlay(true, { userAction: true });
-                }
+                if (typeof playNextEpisodeDirect === 'function') playNextEpisodeDirect();
             }],
             ['stop', () => {
                 const video = document.getElementById('videoPlayer');
