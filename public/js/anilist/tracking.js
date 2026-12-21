@@ -1,3 +1,21 @@
+    /**
+     * Fiche AniList connue avec certitude (lien enregistré depuis sa page) : son affiche remplace celle
+     * trouvée d'après le nom du torrent (TMDB, sans numéro de saison : la saison 2 recevait l'affiche de
+     * la saison 1). L'historique, donc la carte « Continuer » de l'accueil, la reprend ensuite.
+     */
+    function applyAnilistCoverToDetail(anime, media) {
+        const cover = media?.coverImage?.large || media?.coverImage?.medium;
+        if (!cover || !anime || anime !== currentAnimeItem || anime.poster === cover) return;
+        // Torrent d'une autre saison rattaché au même nom : on garde son affiche
+        if (typeof torrentExplicitSeason === 'function' && typeof animeMediaSeasonNumber === 'function') {
+            const season = torrentExplicitSeason({ titre: anime.titre || '' });
+            if (season !== null && season !== animeMediaSeasonNumber(media)) return;
+        }
+        anime.poster = cover;
+        const img = document.getElementById('detailPosterImg');
+        if (img) img.src = cover;
+    }
+
     // Synchronisation AniList pour la fiche détail
     async function syncAnilistForDetail(anime) {
         const container = document.getElementById('detailAnilistSection');
@@ -59,6 +77,7 @@
 
             const data = await callAnilistGraphQL(query, variables);
             currentAnilistMedia = data?.Media || null;
+            if (customId) applyAnilistCoverToDetail(anime, currentAnilistMedia);
             renderAnilistDetailCard();
             updatePlayerTrackButton();
 

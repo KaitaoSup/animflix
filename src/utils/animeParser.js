@@ -80,7 +80,9 @@ export function parseAnimeDetails(rawTitle) {
 
   // 4. Détection de l'Épisode
   let episode = null;
-  const epMultiMatch = rawTitle.match(/\b(?:E|EP|Episode|Épisode)\s*0*(\d{1,4})\s*[-~]\s*0*(\d{1,4})\b/i) ||
+  // « S02E01-13 » / « S02E01-E13 » : plage d'épisodes (pack), pas l'épisode 1
+  const epMultiMatch = rawTitle.match(/\bS\d{1,2}\s*E0*(\d{1,4})\s*[-~]\s*E?0*(\d{1,4})\b/i) ||
+                       rawTitle.match(/\b(?:E|EP|Episode|Épisode)\s*0*(\d{1,4})\s*[-~]\s*0*(\d{1,4})\b/i) ||
                        rawTitle.match(/[-_]\s*0*(\d{1,4})\s*[-~]\s*0*(\d{1,4})\b/);
   if (epMultiMatch) {
     episode = `Épisodes ${parseInt(epMultiMatch[1], 10)}-${parseInt(epMultiMatch[2], 10)}`;

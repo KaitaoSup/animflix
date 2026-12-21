@@ -310,6 +310,9 @@
             if (mMulti) return parseInt(mMulti[2], 10);
         }
         if (titleStr) {
+            // Pack « S02E01-13 » : dernier épisode de la plage, comme « Épisodes 1-13 » ci-dessus
+            const mSeRange = titleStr.match(/\bS\d{1,2}\s*E0*(\d{1,4})\s*[-~]\s*E?0*(\d{1,4})\b/i);
+            if (mSeRange) return parseInt(mSeRange[2], 10);
             const mSe = titleStr.match(/S\d{1,2}\s*E0*(\d{1,4})\b/i);
             if (mSe) return parseInt(mSe[1], 10);
             const mEp = titleStr.match(/\b(?:E|EP|Episode|Épisode)\s*0*(\d{1,4})\b/i) ||

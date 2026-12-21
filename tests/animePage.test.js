@@ -23,7 +23,8 @@ function loadAnimePage(storage = {}) {
     document: { getElementById: () => null },
     // Même règle que search.js
     isTorrentPack: (t) => /integrale|intégrale|pack|batch|complete/i.test(t.titre || '') ||
-      /\b(?:e|ep|épisode|episode)\s*0*(\d+)\s*[-~]\s*0*(\d+)\b/i.test(t.titre || '')
+      /\b(?:e|ep|épisode|episode)\s*0*(\d+)\s*[-~]\s*0*(\d+)\b/i.test(t.titre || '') ||
+      /\bs\d{1,2}\s*e0*(\d+)\s*[-~]\s*e?0*(\d+)\b/i.test(t.titre || '')
   });
   vm.runInContext(read('public/js/release-prefs.js'), ctx);
   vm.runInContext(read('public/js/anilist/anime-page.js'), ctx);
@@ -83,6 +84,45 @@ describe('Fiche anime : choix du torrent par épisode', () => {
     const pick = lib.pickTorrentForEpisode(torrents, 7, media('Frieren'));
     assert.equal(pick.kind, 'pack');
     assert.match(pick.torrent.titre, /E01-E12/);
+  });
+
+  // Re:Zero saison 2 : le pack « S02E01-13 » était pris pour l'épisode 1 seul
+  const reZero = media('Re:ZERO -Starting Life in Another World- Season 2');
+  const rzPack = { titre: '[Group] Re Zero S02E01-13 MULTI 1080p', lienMagnet: 'magnet:?xt=urn:btih:AAAA1111', seeders: 120 };
+  const rzEp1 = { titre: '[Erai-raws] Re Zero S2 - 01 (1080p)', lienMagnet: 'magnet:?xt=urn:btih:BBBB2222', seeders: 15 };
+  const rzEp2 = { titre: '[Erai-raws] Re Zero S2 - 02 (1080p)', lienMagnet: 'magnet:?xt=urn:btih:CCCC3333', seeders: 15 };
+
+  test('« S02E01-13 » est un pack des épisodes 1 à 13, pas l’épisode 1', () => {
+    assert.deepEqual(Array.from(lib.torrentEpisodeRange(rzPack)), [1, 13]);
+    assert.equal(lib.torrentStrictEpisode(rzPack), null);
+    assert.equal(lib.pickTorrentForEpisode([rzPack], 2, reZero).kind, 'pack');
+  });
+
+  test('un pack mieux seedé passe devant l’épisode seul', () => {
+    const pick = lib.pickTorrentForEpisode([rzPack, rzEp1], 1, reZero);
+    assert.equal(pick.kind, 'pack');
+    assert.equal(pick.torrent, rzPack);
+    assert.equal(pick.keep, true);
+    // Épisode seul plus seedé : il reste devant
+    const busyEp1 = { ...rzEp1, seeders: 500 };
+    assert.equal(lib.pickTorrentForEpisode([rzPack, busyEp1], 1, reZero).torrent, busyEp1);
+    // Pack signalé comme illisible : l'épisode seul reste devant
+    assert.equal(lib.pickTorrentForEpisode([{ ...rzPack, reported: true }, rzEp1], 1, reZero).torrent, rzEp1);
+    // Épisode seul du groupe préféré (SubsPlease) : il garde la priorité sur un pack d'un autre groupe
+    const preferredEp1 = { titre: '[SubsPlease] Re Zero S2 - 01 (1080p)', seeders: 15 };
+    assert.equal(lib.pickTorrentForEpisode([rzPack, preferredEp1], 1, reZero).torrent, preferredEp1);
+  });
+
+  test('reste sur le pack de l’épisode précédent tant qu’il contient l’épisode', () => {
+    const pick = lib.pickTorrentForEpisode([rzPack, rzEp2], 2, reZero, { continueHash: 'aaaa1111' });
+    assert.equal(pick.kind, 'pack');
+    assert.equal(pick.torrent, rzPack);
+    // Épisode hors du pack : retour au choix habituel
+    const ep14 = { titre: '[Erai-raws] Re Zero S2 - 14 (1080p)', seeders: 15 };
+    assert.equal(lib.pickTorrentForEpisode([rzPack, ep14], 14, reZero, { continueHash: 'aaaa1111' }).torrent, ep14);
+    // Épisode précédent lu depuis un épisode seul (et mieux seedé que le pack) : rien ne change
+    const busyEp2 = { ...rzEp2, seeders: 500 };
+    assert.equal(lib.pickTorrentForEpisode([rzPack, busyEp2], 2, reZero, { continueHash: 'bbbb2222' }).torrent, busyEp2);
   });
 });
 

@@ -553,7 +553,8 @@
         return /integrale|intégrale|pack|batch|saison complète|complete/i.test(epStr) ||
                /integrale|intégrale|pack|batch|complete|s\d+[-+]s\d+/i.test(titleStr) ||
                /épisodes?\s*0*(\d+)\s*[-~]\s*0*(\d+)/i.test(epStr) ||
-               /\b(?:e|ep|épisode|episode)\s*0*(\d+)\s*[-~]\s*0*(\d+)\b/i.test(titleStr);
+               /\b(?:e|ep|épisode|episode)\s*0*(\d+)\s*[-~]\s*0*(\d+)\b/i.test(titleStr) ||
+               /\bs\d{1,2}\s*e0*(\d+)\s*[-~]\s*e?0*(\d+)\b/i.test(titleStr); // « S02E01-13 »
     }
 
     function setSearchFilter(filterType) {
@@ -620,6 +621,7 @@
                     matchType = 'exact';
                 } else {
                     const rangeMatch = (t.episode || '').match(/Épisodes?\s*0*(\d+)\s*[-~]\s*0*(\d+)/i) ||
+                                       (t.titre || '').match(/\bS\d{1,2}\s*E0*(\d+)\s*[-~]\s*E?0*(\d+)\b/i) ||
                                        (t.titre || '').match(/\b(?:E|EP|Épisode|Episode)\s*0*(\d+)\s*[-~]\s*0*(\d+)\b/i);
                     if (rangeMatch) {
                         const start = parseInt(rangeMatch[1], 10);

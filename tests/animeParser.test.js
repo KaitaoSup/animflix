@@ -87,6 +87,16 @@ describe('Anime Parser Utils', () => {
       assert.strictEqual(details.episode, 'Épisodes 1-11');
       assert.strictEqual(details.resolution, '720p HD');
     });
+
+    it('lit « S02E01-13 » / « S02E01-E13 » comme une plage, pas comme l\'épisode 1', () => {
+      for (const raw of ['[Group] Re Zero S02E01-13 MULTI 1080p', 'Re Zero S02E01-E13 VOSTFR 1080p']) {
+        const details = parseAnimeDetails(raw);
+        assert.strictEqual(details.season, 'Saison 2');
+        assert.strictEqual(details.episode, 'Épisodes 1-13');
+      }
+      // Un épisode seul suivi de la résolution reste un épisode seul
+      assert.strictEqual(parseAnimeDetails('Re Zero S02E05 - 1080p').episode, 'Épisode 5');
+    });
   });
 
   describe('extractFileEpisodeNumber', () => {

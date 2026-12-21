@@ -292,6 +292,7 @@
 
     function torrentEpisodeRange(t) {
         const m = (t.episode || '').match(/Épisodes?\s*0*(\d+)\s*[-~]\s*0*(\d+)/i) ||
+                  (t.titre || '').match(/\bS\d{1,2}\s*E0*(\d+)\s*[-~]\s*E?0*(\d+)\b/i) || // « S02E01-13 »
                   (t.titre || '').match(/\b(?:E|EP|Épisode|Episode)\s*0*(\d+)\s*[-~]\s*0*(\d+)\b/i);
         return m ? [parseInt(m[1], 10), parseInt(m[2], 10)] : null;
     }
@@ -310,24 +311,68 @@
         });
     }
 
-    /** Meilleur torrent pour l'épisode : { kind: 'single'|'pack', torrent } ou null. */
-    function pickTorrentForEpisode(torrents, ep, media) {
+    function torrentInfoHash(magnet) {
+        const m = String(magnet || '').match(/xt=urn:btih:([a-z0-9]+)/i);
+        return m ? m[1].toLowerCase() : null;
+    }
+
+    // Torrent de l'épisode regardé juste avant (historique local), pour rester sur le même pack
+    function previousEpisodeTorrentHash(history, ep) {
+        for (let e = ep - 1; e >= Math.max(1, ep - 3); e--) {
+            const hash = torrentInfoHash(history?.get(e)?.magnet);
+            if (hash) return hash;
+        }
+        return null;
+    }
+
+    /**
+     * Meilleur torrent pour l'épisode : { kind: 'single'|'pack', torrent } ou null.
+     * opts.continueHash : torrent de l'épisode précédent. Si c'est un pack qui contient aussi celui-ci,
+     * on le garde (même release, déjà en cache dans TorrServer) au lieu de repartir sur un épisode seul.
+     * Un pack mieux seedé que le meilleur épisode seul passe aussi devant (keep : pas de recherche ciblée ensuite).
+     */
+    function pickTorrentForEpisode(torrents, ep, media, opts = {}) {
         const mediaSeason = animeMediaSeasonNumber(media);
         const usable = (torrents || []).filter(t => isUsableTorrent(t, media, mediaSeason));
 
-        const singles = usable.filter(t => torrentStrictEpisode(t) === ep);
-        if (singles.length) return { kind: 'single', torrent: sortTorrentCandidates(singles, mediaSeason)[0] };
+        if (opts.continueHash) {
+            const samePack = usable.find(t => {
+                if (torrentInfoHash(t.lienMagnet) !== opts.continueHash) return false;
+                const r = torrentEpisodeRange(t);
+                return r ? ep >= r[0] && ep <= r[1] : isSeasonPack(t);
+            });
+            if (samePack) return { kind: 'pack', torrent: samePack, keep: true };
+        }
 
+        const singles = usable.filter(t => torrentStrictEpisode(t) === ep);
+        const bestSingle = singles.length ? sortTorrentCandidates(singles, mediaSeason)[0] : null;
+
+        // Pack contenant l'épisode, sinon pack de la saison entière (les packs mono-saison passent devant)
         const packs = usable.filter(t => {
             const r = torrentEpisodeRange(t);
             return r && ep >= r[0] && ep <= r[1];
         });
-        if (packs.length) return { kind: 'pack', torrent: sortTorrentCandidates(packs, mediaSeason)[0] };
+        const packPool = packs.length ? packs : usable.filter(isSeasonPack);
+        const bestPack = packPool.length ? sortTorrentCandidates(packPool, mediaSeason)[0] : null;
 
-        // Dernier recours : pack de la saison entière (les packs mono-saison passent devant)
-        const seasonPacks = usable.filter(isSeasonPack);
-        if (seasonPacks.length) return { kind: 'pack', torrent: sortTorrentCandidates(seasonPacks, mediaSeason)[0] };
+        if (bestSingle && bestPack && packBeatsSingle(bestPack, bestSingle)) {
+            return { kind: 'pack', torrent: bestPack, keep: true };
+        }
+        if (bestSingle) return { kind: 'single', torrent: bestSingle };
+        if (bestPack) return { kind: 'pack', torrent: bestPack };
         return null;
+    }
+
+    // Plus de seeders que l'épisode seul, sans être d'un groupe moins préféré ni signalé comme illisible
+    function packBeatsSingle(pack, single) {
+        if ((Number(pack.seeders) || 0) <= (Number(single.seeders) || 0)) return false;
+        if (pack.reported && !single.reported) return false;
+        if (typeof releaseGroupRank === 'function') {
+            const prefs = getReleasePrefs();
+            const rank = (t) => { const r = releaseGroupRank(t, prefs); return r === -1 ? Infinity : r; };
+            if (rank(pack) > rank(single)) return false;
+        }
+        return true;
     }
 
     function computeAvailability(torrents, media, airedCount) {
@@ -1249,8 +1294,9 @@
 
             // 3. Meilleur torrent parmi les résultats déjà chargés, sinon recherche ciblée sur l'épisode
             let torrents = await ensureAnimeTorrents();
-            let pick = pickTorrentForEpisode(torrents, ep, media);
-            if (!pick || pick.kind === 'pack') {
+            let pick = pickTorrentForEpisode(torrents, ep, media, { continueHash: previousEpisodeTorrentHash(model.history, ep) });
+            // Pack de l'épisode précédent ou mieux seedé : on le garde, pas de recherche d'un épisode seul
+            if (!pick || (pick.kind === 'pack' && !pick.keep)) {
                 // Recherche ciblée « Titre 05 » puis « Titre S01E05 », jusqu'à trouver l'épisode seul
                 showToast(`🔍 Recherche de l'épisode ${ep}…`);
                 const pad = (n) => String(n).padStart(2, '0');
