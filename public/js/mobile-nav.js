@@ -9,7 +9,8 @@
 
 (function () {
     const PHONE_QUERY = window.matchMedia('(max-width: 680px)');
-    const PRIMARY_TABS = ['home', 'discover', 'schedule', 'history'];
+    // « En cours » (liste AniList) dans la barre : l'onglet le plus utilisé ; l'historique est dans « Plus »
+    const PRIMARY_TABS = ['home', 'discover', 'schedule', 'anilist'];
 
     // Icônes communes avec les onglets desktop (js/icons.js)
     function icon(name) {
@@ -19,6 +20,15 @@
     function isShown(id) {
         const el = document.getElementById(id);
         return !!el && el.style.display !== 'none';
+    }
+
+    function hasAnilist() {
+        return !!(localStorage.getItem('anilist_token') && typeof currentAnilistUser !== 'undefined' && currentAnilistUser);
+    }
+
+    // Sans compte AniList relié, l'onglet mène à la connexion : « AniList » plutôt qu'« En cours »
+    function anilistTabLabel() {
+        return hasAnilist() ? 'En cours' : 'AniList';
     }
 
     function activeHomeTab() {
@@ -34,7 +44,7 @@
             { id: 'home', label: 'Accueil' },
             { id: 'discover', label: 'Découvrir' },
             { id: 'schedule', label: 'Planning' },
-            { id: 'history', label: 'Historique' },
+            { id: 'anilist', label: anilistTabLabel() },
             { id: 'more', label: 'Plus' }
         ];
         bar.innerHTML = tabs.map(t => `
@@ -71,11 +81,9 @@
     // --- MENU « PLUS » ---
 
     function moreItems() {
-        const hasAnilist = !!(localStorage.getItem('anilist_token') && typeof currentAnilistUser !== 'undefined' && currentAnilistUser);
         const loggedIn = typeof currentAnimflixUser !== 'undefined' && !!currentAnimflixUser;
         const isAdmin = typeof isCurrentUserAdmin === 'function' && isCurrentUserAdmin();
         const favCount = (typeof getFavorites === 'function') ? getFavorites().length : 0;
-        const anilistCount = (typeof anilistWatchingList !== 'undefined' && anilistWatchingList) ? anilistWatchingList.length : 0;
         const keptCount = (typeof serverDownloads !== 'undefined' && serverDownloads.items) ? serverDownloads.items.length : 0;
         const pwaBtn = document.getElementById('pwaInstallBtn');
 
@@ -83,7 +91,7 @@
             {
                 title: 'Ma bibliothèque',
                 items: [
-                    { tab: 'anilist', icon: hasAnilist ? 'anilist' : 'cloud', label: hasAnilist ? 'AniList en cours' : 'Connexion AniList', badge: hasAnilist ? anilistCount : 0 },
+                    { tab: 'history', icon: 'history', label: 'Historique' },
                     { tab: 'favorites', icon: 'favorites', label: 'Favoris', badge: favCount },
                     loggedIn && { tab: 'downloads', icon: 'downloads', label: 'Sur le serveur', badge: keptCount },
                     { tab: 'stats', icon: 'stats', label: 'Statistiques' },
@@ -167,6 +175,13 @@
         if (!watching && isShown('catalogView') && isShown('homeView')) {
             const tab = activeHomeTab();
             active = PRIMARY_TABS.includes(tab) ? tab : 'more';
+        }
+        const anilistTab = bar.querySelector('.m-tab[data-tab="anilist"]');
+        const label = anilistTabLabel();
+        if (anilistTab && anilistTab.getAttribute('aria-label') !== label) {
+            anilistTab.setAttribute('aria-label', label);
+            const text = anilistTab.querySelector('.m-tab-label');
+            if (text) text.textContent = label;
         }
         bar.querySelectorAll('.m-tab').forEach(btn => {
             const on = btn.dataset.tab === active;
