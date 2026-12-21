@@ -422,6 +422,9 @@
     .discover-filters-right > * { flex: 1; min-width: 0; }
     .discover-search-box input { width: 100%; }
     .discover-genres-label { display: none; }
+    /* Statut, année, note sur une ligne (largeurs égales) ; « Masquer ma liste » sur la suivante */
+    .discover-filters-extra > select { flex: 1 1 0; min-width: 0; padding: 7px 8px; }
+    .discover-filters-extra > .discover-toggle-chip { flex: 1 1 100%; }
     .discover-section-header { gap: 8px; }
     .discover-section-title { font-size: var(--fs-lg); }
 

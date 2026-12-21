@@ -499,6 +499,7 @@
     window.watchScheduleEpisode = watchScheduleEpisode;
     window.onDiscoverFilterChange = onDiscoverFilterChange;
     window.resetDiscoverFilters = resetDiscoverFilters;
+    window.toggleDiscoverHideList = toggleDiscoverHideList;
     window.stepDiscoverSeason = stepDiscoverSeason;
     window.resetDiscoverSeason = resetDiscoverSeason;
     window.loadMoreDiscover = loadMoreDiscover;

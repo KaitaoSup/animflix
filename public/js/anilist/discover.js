@@ -29,17 +29,38 @@
         { id: 'popular', label: '👑 Plus populaires', desc: 'Tous les temps' }
     ];
 
+    // values : formats AniList couverts par chaque choix (format_in)
     const DISCOVER_FORMATS = [
         { id: 'all', label: 'Tous formats' },
-        { id: 'TV', label: '📺 Séries TV' },
-        { id: 'MOVIE', label: '🎬 Films' },
-        { id: 'OVA', label: '📀 OVA / ONA' }
+        { id: 'TV', label: '📺 Séries TV', values: ['TV', 'TV_SHORT'] },
+        { id: 'MOVIE', label: '🎬 Films', values: ['MOVIE'] },
+        { id: 'OVA', label: '📀 OVA / ONA', values: ['OVA', 'ONA'] }
     ];
+
+    const DISCOVER_STATUSES = [
+        { id: 'all', label: 'Tous statuts' },
+        { id: 'RELEASING', label: 'En cours de diffusion' },
+        { id: 'FINISHED', label: 'Terminés' },
+        { id: 'NOT_YET_RELEASED', label: 'À venir' }
+    ];
+
+    const DISCOVER_MIN_SCORES = [
+        { id: 0, label: 'Toutes notes' },
+        { id: 60, label: '⭐ 6 et plus' },
+        { id: 70, label: '⭐ 7 et plus' },
+        { id: 80, label: '⭐ 8 et plus' }
+    ];
+
+    const DISCOVER_HIDE_LIST_KEY = 'animflix_discover_hide_list';
+    const DISCOVER_YEARS_FROM = 2000; // années une par une jusqu'ici, décennies avant
 
     let currentDiscoverGenre = 'all';
     let currentDiscoverFormat = 'all';
     let currentDiscoverSort = 'trending';
     let currentDiscoverSearch = '';
+    let currentDiscoverStatus = 'all';
+    let currentDiscoverYear = 'all';      // 'all', '2024' (année) ou 'd1990' (décennie)
+    let currentDiscoverMinScore = 0;      // note moyenne AniList minimale (sur 100)
     let currentDiscoverSeasonSel = null; // { season, seasonYear } choisi, null = saison en cours
     let discoverShowAll = false;         // « Voir tout » sur les tendances : liste paginée sans filtre
 
@@ -110,8 +131,59 @@
         onDiscoverFilterChange('sort', 'season');
     }
 
+    // « Masquer ma liste » : préférence gardée, appliquée seulement avec un compte AniList connecté
+    function isDiscoverHideListOn() {
+        try { return localStorage.getItem(DISCOVER_HIDE_LIST_KEY) === '1'; } catch (e) { return false; }
+    }
+
+    function discoverHidesList() {
+        return isDiscoverHideListOn() && !!localStorage.getItem('anilist_token');
+    }
+
+    // Années proposées : de l'an prochain (annonces) à 2000, puis par décennie jusqu'aux années 1970
+    function discoverYearOptions(nowYear = new Date().getFullYear()) {
+        const options = [{ id: 'all', label: 'Toutes années' }];
+        for (let y = nowYear + 1; y >= DISCOVER_YEARS_FROM; y--) options.push({ id: String(y), label: String(y) });
+        for (let d = DISCOVER_YEARS_FROM - 10; d >= DISCOVER_MIN_YEAR; d -= 10) options.push({ id: 'd' + d, label: `Années ${d}` });
+        return options;
+    }
+
+    // Bornes de date de début AniList (FuzzyDateInt AAAAMMJJ, bornes exclues) pour une année ou une décennie
+    function discoverYearRange(yearId) {
+        if (!yearId || yearId === 'all') return null;
+        const isDecade = yearId.startsWith('d');
+        const start = parseInt(isDecade ? yearId.slice(1) : yearId, 10);
+        if (!start) return null;
+        const end = start + (isDecade ? 10 : 1);
+        // 20240000 = « 2024, mois inconnu » : la borne basse l'inclut
+        return { greater: start * 10000 - 1, lesser: end * 10000 };
+    }
+
+    function discoverFormatValues(formatId) {
+        return DISCOVER_FORMATS.find(f => f.id === formatId)?.values;
+    }
+
+    // Variables AniList communes aux filtres (sans tri ni pagination)
+    function buildDiscoverFilterVariables(state) {
+        const bySeason = state.sort === 'season';
+        const years = bySeason ? null : discoverYearRange(state.year);
+        return {
+            genre: state.genre !== 'all' ? state.genre : undefined,
+            formatIn: state.format !== 'all' ? discoverFormatValues(state.format) : undefined,
+            status: state.status !== 'all' ? state.status : undefined,
+            season: bySeason ? state.season?.season : undefined,
+            seasonYear: bySeason ? state.season?.seasonYear : undefined,
+            startGreater: years ? years.greater : undefined,
+            startLesser: years ? years.lesser : undefined,
+            scoreGreater: state.minScore > 0 ? state.minScore - 1 : undefined,
+            onList: state.hideList ? false : undefined,
+            search: state.search && state.search.trim() ? state.search.trim() : undefined
+        };
+    }
+
     function isDiscoverDefaultView() {
         return currentDiscoverGenre === 'all' && currentDiscoverFormat === 'all' &&
+            currentDiscoverStatus === 'all' && currentDiscoverYear === 'all' && currentDiscoverMinScore === 0 &&
             currentDiscoverSort === 'trending' && !currentDiscoverSearch && !discoverShowAll;
     }
 
@@ -163,6 +235,29 @@
         }
     }
 
+    function renderDiscoverSelectHtml(type, label, options, current) {
+        return `
+            <select class="discover-format-select${String(current) !== String(options[0].id) ? ' is-active' : ''}" aria-label="${label}" title="${label}" onchange="onDiscoverFilterChange('${type}', this.value)">
+                ${options.map(o => `<option value="${o.id}" ${String(current) === String(o.id) ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('')}
+            </select>`;
+    }
+
+    // Statut, année (sauf « Par saison », qui a son propre sélecteur), note minimale, « Masquer ma liste »
+    function renderDiscoverExtraFiltersHtml() {
+        const hideOn = isDiscoverHideListOn();
+        const anilistLinked = !!localStorage.getItem('anilist_token');
+        return `
+            <div class="discover-filters-extra" role="group" aria-label="Filtres">
+                ${renderDiscoverSelectHtml('status', 'Statut de diffusion', DISCOVER_STATUSES, currentDiscoverStatus)}
+                ${currentDiscoverSort !== 'season' ? renderDiscoverSelectHtml('year', 'Année de sortie', discoverYearOptions(), currentDiscoverYear) : ''}
+                ${renderDiscoverSelectHtml('score', 'Note minimale', DISCOVER_MIN_SCORES, currentDiscoverMinScore)}
+                ${anilistLinked ? `
+                    <button type="button" class="discover-toggle-chip ${hideOn ? 'active' : ''}" onclick="toggleDiscoverHideList()" aria-pressed="${hideOn}" title="Ne pas afficher les animes déjà dans votre liste AniList (en cours, terminés, prévus…)">
+                        ${hideOn ? '✓ ' : ''}Masquer ma liste AniList
+                    </button>` : ''}
+            </div>`;
+    }
+
     function renderDiscoverFilterBarHtml() {
         return `
             <div class="discover-filters-container">
@@ -188,6 +283,8 @@
                     </div>
                 </div>
 
+                ${renderDiscoverExtraFiltersHtml()}
+
                 ${renderDiscoverSeasonStepperHtml()}
 
                 <!-- Ligne 2 : Chips des genres -->
@@ -205,8 +302,27 @@
         `;
     }
 
+    const DISCOVER_FILTER_ARGS = `genre: $genre, format_in: $formatIn, status: $status, season: $season, seasonYear: $seasonYear,
+                        startDate_greater: $startGreater, startDate_lesser: $startLesser, averageScore_greater: $scoreGreater,
+                        onList: $onList, search: $search`;
+    const DISCOVER_FILTER_VARS = `$genre: String, $formatIn: [MediaFormat], $status: MediaStatus, $season: MediaSeason, $seasonYear: Int,
+                $startGreater: FuzzyDateInt, $startLesser: FuzzyDateInt, $scoreGreater: Int, $onList: Boolean, $search: String`;
+
+    function currentDiscoverState() {
+        return {
+            sort: currentDiscoverSort,
+            genre: currentDiscoverGenre,
+            format: currentDiscoverFormat,
+            status: currentDiscoverStatus,
+            year: currentDiscoverYear,
+            minScore: currentDiscoverMinScore,
+            season: getSelectedDiscoverSeason(),
+            hideList: discoverHidesList(),
+            search: currentDiscoverSearch
+        };
+    }
+
     async function fetchFilteredDiscover(page = 1) {
-        const seasonInfo = getSelectedDiscoverSeason();
         const sortMap = {
             trending: ['TRENDING_DESC'],
             season: ['POPULARITY_DESC'],
@@ -217,21 +333,17 @@
         const variables = {
             page: page,
             perPage: DISCOVER_PAGE_SIZE,
-            genre: currentDiscoverGenre !== 'all' ? currentDiscoverGenre : undefined,
-            format: currentDiscoverFormat !== 'all' ? currentDiscoverFormat : undefined,
             sort: sortMap[currentDiscoverSort] || ['TRENDING_DESC'],
-            season: currentDiscoverSort === 'season' ? seasonInfo.season : undefined,
-            seasonYear: currentDiscoverSort === 'season' ? seasonInfo.seasonYear : undefined,
-            search: currentDiscoverSearch.trim() ? currentDiscoverSearch.trim() : undefined
+            ...buildDiscoverFilterVariables(currentDiscoverState())
         };
 
         const query = `
-            query ($page: Int, $perPage: Int, $genre: String, $format: MediaFormat, $sort: [MediaSort], $season: MediaSeason, $seasonYear: Int, $search: String) {
+            query ($page: Int, $perPage: Int, $sort: [MediaSort], ${DISCOVER_FILTER_VARS}) {
                 Page(page: $page, perPage: $perPage) {
                     pageInfo {
                         hasNextPage
                     }
-                    media(type: ANIME, genre: $genre, format: $format, sort: $sort, season: $season, seasonYear: $seasonYear, search: $search, isAdult: false) {
+                    media(type: ANIME, sort: $sort, ${DISCOVER_FILTER_ARGS}, isAdult: false) {
                         id
                         title {
                             romaji
@@ -269,6 +381,9 @@
         if (type === 'genre') currentDiscoverGenre = value;
         if (type === 'format') currentDiscoverFormat = value;
         if (type === 'search') currentDiscoverSearch = value || '';
+        if (type === 'status') currentDiscoverStatus = value || 'all';
+        if (type === 'year') currentDiscoverYear = value || 'all';
+        if (type === 'score') currentDiscoverMinScore = Number(value) || 0;
 
         if (isDiscoverDefaultView()) {
             renderDiscoverTabHtml();
@@ -280,6 +395,15 @@
             filtersArea.outerHTML = renderDiscoverFilterBarHtml();
         }
         await loadFilteredDiscoverResults();
+    }
+
+    function toggleDiscoverHideList() {
+        try { localStorage.setItem(DISCOVER_HIDE_LIST_KEY, isDiscoverHideListOn() ? '0' : '1'); } catch (e) {}
+        if (isDiscoverDefaultView()) {
+            renderDiscoverTabHtml();
+            return;
+        }
+        onDiscoverFilterChange('hideList');
     }
 
     function discoverSelectionTitle() {
@@ -416,6 +540,9 @@
         currentDiscoverFormat = 'all';
         currentDiscoverSort = 'trending';
         currentDiscoverSearch = '';
+        currentDiscoverStatus = 'all';
+        currentDiscoverYear = 'all';
+        currentDiscoverMinScore = 0;
         currentDiscoverSeasonSel = null;
         discoverShowAll = false;
         renderDiscoverTabHtml();
@@ -545,7 +672,7 @@
                     <div class="discover-top-banner">
                         <div class="discover-top-title-group">
                             <h2>🔥 Découverte & Nouveautés</h2>
-                            <p>Recherche personnalisée par genres, formats et classements</p>
+                            <p>Recherche personnalisée par genres, formats, statut, année et note</p>
                         </div>
                     </div>
                     ${renderDiscoverFilterBarHtml()}
@@ -557,15 +684,17 @@
         }
 
         const seasonInfo = getCurrentAnimeSeasonInfo();
+        const hideList = discoverHidesList();
 
-        // 1. Vérification du cache local
+        // 1. Vérification du cache local (un par état de « Masquer ma liste »)
         let cached = null;
         if (!forceRefresh) {
             try {
                 const raw = localStorage.getItem(DISCOVER_CACHE_KEY);
                 if (raw) {
                     const parsed = JSON.parse(raw);
-                    if (parsed && parsed.timestamp && (Date.now() - parsed.timestamp < DISCOVER_CACHE_TTL) && parsed.data) {
+                    if (parsed && parsed.timestamp && (Date.now() - parsed.timestamp < DISCOVER_CACHE_TTL) && parsed.data
+                        && !!parsed.hideList === hideList) {
                         cached = parsed;
                     }
                 }
@@ -595,9 +724,9 @@
 
         try {
             const query = `
-                query ($season: MediaSeason, $seasonYear: Int) {
+                query ($season: MediaSeason, $seasonYear: Int, $onList: Boolean) {
                     trending: Page(page: 1, perPage: 12) {
-                        media(type: ANIME, sort: TRENDING_DESC, isAdult: false) {
+                        media(type: ANIME, sort: TRENDING_DESC, onList: $onList, isAdult: false) {
                             id
                             title {
                                 romaji
@@ -620,7 +749,7 @@
                         }
                     }
                     season: Page(page: 1, perPage: 12) {
-                        media(type: ANIME, season: $season, seasonYear: $seasonYear, sort: POPULARITY_DESC, isAdult: false) {
+                        media(type: ANIME, season: $season, seasonYear: $seasonYear, sort: POPULARITY_DESC, onList: $onList, isAdult: false) {
                             id
                             title {
                                 romaji
@@ -647,7 +776,8 @@
 
             const variables = {
                 season: seasonInfo.season,
-                seasonYear: seasonInfo.seasonYear
+                seasonYear: seasonInfo.seasonYear,
+                onList: hideList ? false : undefined
             };
 
             const data = await callAnilistGraphQL(query, variables);
@@ -656,6 +786,7 @@
                 localStorage.setItem(DISCOVER_CACHE_KEY, JSON.stringify({
                     timestamp: Date.now(),
                     seasonInfo,
+                    hideList,
                     data
                 }));
             } catch (e) {}
