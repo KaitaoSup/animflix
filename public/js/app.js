@@ -417,6 +417,25 @@ function renderSettingsProfiles() {
     if (!listEl) return;
     const profiles = (typeof getUserProfiles === 'function') ? getUserProfiles() : [{ id: 'default', name: 'Principal', avatar: '🍿', isKid: false }];
     const active = (typeof getActiveProfile === 'function') ? getActiveProfile() : { id: 'default' };
+    const anilistState = typeof getAnilistProfileState === 'function' ? getAnilistProfileState(active) : 'none';
+    const anilistLinked = anilistState !== 'none';
+
+    // Suivi AniList du profil actif : grisé pour un profil Enfant ou sans compte AniList lié
+    const anilistBox = document.getElementById('prefProfileAnilist');
+    if (anilistBox) {
+        anilistBox.checked = anilistState === 'on';
+        anilistBox.disabled = anilistState === 'kid' || anilistState === 'none';
+    }
+    const anilistHint = document.getElementById('prefProfileAnilistHint');
+    if (anilistHint) {
+        anilistHint.textContent = anilistState === 'none'
+            ? 'Aucun compte AniList lié : liez-en un depuis le menu du compte (en haut à droite).'
+            : anilistState === 'kid'
+                ? 'Un profil Enfant ne suit jamais AniList.'
+                : `Les profils sans suivi gardent leur historique Animflix mais ne modifient pas la liste AniList.`;
+    }
+    const pickerBox = document.getElementById('prefProfilePicker');
+    if (pickerBox && typeof isProfilePickerEnabled === 'function') pickerBox.checked = isProfilePickerEnabled();
 
     listEl.innerHTML = profiles.map(p => {
         const isActive = p.id === active.id;
@@ -426,6 +445,7 @@ function renderSettingsProfiles() {
                 <span class="profile-chip-avatar">${escapeHtml(p.avatar || '👤')}</span>
                 <span class="profile-chip-name">${escapeHtml(p.name)}</span>
                 ${p.isKid ? '<span class="profile-chip-kid">Enfant</span>' : ''}
+                ${anilistLinked && typeof profileUsesAnilist === 'function' && profileUsesAnilist(p) ? '<span class="identity-anilist-mark" title="Suivi AniList">⚡</span>' : ''}
                 ${!isDefault ? `<span class="profile-chip-del" onclick="event.stopPropagation(); onDeleteProfileClick(${jsArg(p.id)}, ${jsArg(p.name)})" title="Supprimer ce profil">&times;</span>` : ''}
             </div>
         `;
@@ -440,9 +460,27 @@ function selectProfileAvatar(av) {
     });
 }
 
+// Profil Enfant : jamais de suivi AniList ; sans compte AniList lié, l'option n'a pas de sens
+function syncNewProfileAnilistCheckbox() {
+    const kid = !!document.getElementById('newProfileKidCheckbox')?.checked;
+    const box = document.getElementById('newProfileAnilistCheckbox');
+    const row = document.getElementById('newProfileAnilistRow');
+    const linked = typeof getAnilistProfileState === 'function' && getAnilistProfileState({ id: '', isKid: false }) !== 'none';
+    if (row) row.style.display = linked ? 'flex' : 'none';
+    if (box) {
+        box.disabled = kid;
+        if (kid) box.checked = false;
+    }
+}
+
 function openAddProfileModal() {
     const m = document.getElementById('addProfileModal');
     if (m) {
+        const kidBox = document.getElementById('newProfileKidCheckbox');
+        if (kidBox) kidBox.checked = false;
+        const anilistBox = document.getElementById('newProfileAnilistCheckbox');
+        if (anilistBox) anilistBox.checked = false;
+        syncNewProfileAnilistCheckbox();
         m.style.display = 'flex';
         const inp = document.getElementById('newProfileNameInput');
         if (inp) {
@@ -465,8 +503,9 @@ function submitCreateProfile() {
         return;
     }
     const isKid = !!document.getElementById('newProfileKidCheckbox')?.checked;
+    const useAnilist = !isKid && !!document.getElementById('newProfileAnilistCheckbox')?.checked;
     if (typeof createUserProfile === 'function') {
-        createUserProfile(name, selectedNewAvatar, isKid);
+        createUserProfile(name, selectedNewAvatar, isKid, useAnilist);
         closeAddProfileModal();
         renderSettingsProfiles();
     }
@@ -722,6 +761,7 @@ window.testNyaaMirrorsUI = testNyaaMirrorsUI;
 window.renderSettingsProfiles = renderSettingsProfiles;
 window.selectProfileAvatar = selectProfileAvatar;
 window.openAddProfileModal = openAddProfileModal;
+window.syncNewProfileAnilistCheckbox = syncNewProfileAnilistCheckbox;
 window.closeAddProfileModal = closeAddProfileModal;
 window.submitCreateProfile = submitCreateProfile;
 window.onSelectProfileClick = onSelectProfileClick;

@@ -30,7 +30,7 @@
 
         renderAnilistDetailCard(true);
 
-        const token = localStorage.getItem('anilist_token');
+        const token = getAnilistToken();
 
         try {
             const customId = localStorage.getItem('anilist_map_' + animeName.toLowerCase());
@@ -98,7 +98,7 @@
         const container = document.getElementById('detailAnilistSection');
         if (!container) return;
 
-        const token = localStorage.getItem('anilist_token');
+        const token = getAnilistToken();
         if (!token) {
             container.innerHTML = `
                 <div class="anilist-track-header">
@@ -343,7 +343,7 @@
         if (typeof refreshEpisodeNavButtons === 'function') refreshEpisodeNavButtons();
         const btn = document.getElementById('playerTrackBtn');
         if (!btn) return;
-        if (!currentAnilistMedia || !localStorage.getItem('anilist_token')) {
+        if (!currentAnilistMedia || !getAnilistToken()) {
             btn.style.display = 'none';
             return;
         }
@@ -364,7 +364,7 @@
             showToast("⚠️ Aucun anime AniList associé.");
             return;
         }
-        const token = localStorage.getItem('anilist_token');
+        const token = getAnilistToken();
         if (!token) {
             openAnilistAuthModal();
             return;
@@ -381,7 +381,7 @@
         if (!video) return;
 
         video.addEventListener('timeupdate', () => {
-            if (!hasAutoTrackedCurrentEpisode && currentAnilistMedia && localStorage.getItem('anilist_token')) {
+            if (!hasAutoTrackedCurrentEpisode && currentAnilistMedia && getAnilistToken()) {
                 const totalDur = currentTotalDuration > 0 ? currentTotalDuration : 1440;
                 const curTime = (video.currentTime || 0) + currentStreamOffset;
                 if (totalDur > 60) {
@@ -395,7 +395,7 @@
         });
 
         video.addEventListener('ended', () => {
-            if (!hasAutoTrackedCurrentEpisode && currentAnilistMedia && localStorage.getItem('anilist_token')) {
+            if (!hasAutoTrackedCurrentEpisode && currentAnilistMedia && getAnilistToken()) {
                 hasAutoTrackedCurrentEpisode = true;
                 trackCurrentPlayingEpisode(true);
             }

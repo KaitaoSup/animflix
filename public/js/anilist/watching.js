@@ -203,7 +203,7 @@
 
     // Chargement de la liste des animes en cours depuis AniList
     async function loadAnilistWatchingList(forceFresh = false) {
-        const token = localStorage.getItem('anilist_token');
+        const token = getAnilistToken();
         if (!token) {
             anilistWatchingList = [];
             renderHomeScreen();
@@ -280,6 +280,11 @@
             else if (currentAnilistUser?.name) variables.userName = currentAnilistUser.name;
 
             const data = await callAnilistGraphQL(query, variables);
+            // Passé entre-temps sur un profil sans suivi AniList : la liste du compte ne doit pas s'afficher
+            if (!getAnilistToken()) {
+                isLoadingWatchingList = false;
+                return;
+            }
             const entries = extractWatchingEntries(data);
             anilistWatchingList = entries;
             isLoadingWatchingList = false;

@@ -32,7 +32,7 @@
         const cached = animeMediaCache.get(id);
         if (!force && cached && (Date.now() - cached.fetchedAt) < ANIME_MEDIA_CACHE_TTL) return cached.media;
 
-        const token = localStorage.getItem('anilist_token');
+        const token = getAnilistToken();
         const query = `
             query ($id: Int) {
                 Media(id: $id, type: ANIME) {
@@ -512,7 +512,7 @@
     }
 
     function isAnilistLinked() {
-        try { return !!localStorage.getItem('anilist_token'); } catch (e) { return false; }
+        try { return !!getAnilistToken(); } catch (e) { return false; }
     }
 
     // Progression affichée : AniList (connecté) fait foi ; sans AniList, le marquage manuel local
@@ -1423,7 +1423,7 @@
     // --- MA LISTE ANILIST (STATUT & NOTE) ---
 
     function renderAnimeListPanel(media) {
-        if (!localStorage.getItem('anilist_token') || typeof renderAnilistRatingStars !== 'function') return '';
+        if (!getAnilistToken() || typeof renderAnilistRatingStars !== 'function') return '';
         const entry = media.mediaListEntry;
         const status = entry?.status || '';
         const options = [

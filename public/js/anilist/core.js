@@ -19,8 +19,9 @@
     });
     let anilistWatchingList = [];
     try {
+        // Liste « En cours » du compte : seulement pour un profil qui suit AniList (js/history.js)
         const savedWatching = localStorage.getItem('anilist_watching_cache');
-        if (savedWatching) anilistWatchingList = JSON.parse(savedWatching);
+        if (savedWatching && getAnilistToken()) anilistWatchingList = JSON.parse(savedWatching);
     } catch(e) {}
     let currentTargetNextEpisode = null;
     let currentAnilistMedia = null;

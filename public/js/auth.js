@@ -474,117 +474,150 @@ function handleAnimflixAuthSubmit(event) {
 }
 
 // Rendu unifié de la zone compte / AniList dans la barre de navigation
+// --- MENU D'IDENTITÉ (BARRE DU HAUT) ---
+// Une seule entrée pour « qui regarde » : le profil actif est affiché ; le menu permet de changer de
+// profil, montre le compte Animflix et le compte AniList lié, et le suivi AniList du profil.
+// Photo du compte AniList pour le profil principal quand il suit AniList ; sinon '' (emoji du profil)
+function profileAnilistPhoto(profile) {
+    if (!profile || profile.id !== 'default') return '';
+    if (typeof getAnilistProfileState !== 'function' || getAnilistProfileState(profile) !== 'on') return '';
+    const anilistUser = window.currentAnilistUser;
+    return currentAnimflixUser?.anilist?.avatar || anilistUser?.avatar?.medium || anilistUser?.avatar?.large || '';
+}
+
+// Avatar d'un profil : photo AniList (principal) par-dessus l'emoji, qui reste visible si l'image ne charge pas
+function profileAvatarHtml(profile, escape, extraClass = '') {
+    const emoji = escape(profile?.avatar || '👤');
+    const photo = profileAnilistPhoto(profile);
+    if (!photo) return `<span class="identity-avatar ${extraClass}" aria-hidden="true">${emoji}</span>`;
+    return `<span class="identity-avatar has-photo ${extraClass}" aria-hidden="true">${emoji}<img src="${escape(photo)}" alt="" onerror="this.remove()"></span>`;
+}
+
+function identityProfileRowsHtml(escape) {
+    const profiles = typeof getUserProfiles === 'function' ? getUserProfiles() : [];
+    const active = typeof getActiveProfile === 'function' ? getActiveProfile() : null;
+    return profiles.map(p => {
+        const isActive = active && p.id === active.id;
+        return `
+            <button type="button" class="identity-profile ${isActive ? 'active' : ''}" onclick="onIdentityProfileClick(${jsArg(p.id)})" ${isActive ? 'aria-current="true"' : ''}>
+                ${profileAvatarHtml(p, escape, 'identity-avatar-sm')}
+                <span class="identity-profile-name">${escape(p.name)}</span>
+                ${p.isKid ? '<span class="profile-chip-kid">Enfant</span>' : ''}
+                ${isActive ? '<span class="identity-check" aria-hidden="true">✓</span>' : ''}
+            </button>`;
+    }).join('');
+}
+
+function identityAnilistHtml(escape) {
+    const linkedName = currentAnimflixUser?.anilist?.name
+        || (localStorage.getItem('anilist_token') && window.currentAnilistUser?.name) || '';
+    if (!linkedName) {
+        return `<button type="button" onclick="openAnilistAuthModal()" class="identity-link-anilist">⚡ Lier un compte AniList</button>`;
+    }
+    const profile = typeof getActiveProfile === 'function' ? getActiveProfile() : { isKid: false };
+    const on = typeof profileUsesAnilist === 'function' ? profileUsesAnilist(profile) : true;
+    return `
+        <div class="identity-line"><span class="identity-dot ${on ? 'on' : ''}"></span> AniList : <b>${escape(linkedName)}</b></div>
+        ${profile.isKid
+            ? `<div class="identity-note">Profil Enfant : pas de suivi AniList</div>`
+            : `<div class="anilist-dropdown-nsfw" onclick="setActiveProfileAnilist(!profileUsesAnilist(getActiveProfile()))">
+                   <span style="font-size: 12px; font-weight: 600;">Suivi AniList pour ce profil</span>
+                   <label class="switch-nsfw" onclick="event.stopPropagation()">
+                       <input type="checkbox" ${on ? 'checked' : ''} onchange="setActiveProfileAnilist(this.checked)" aria-label="Suivi AniList pour ce profil">
+                       <span class="slider-nsfw"></span>
+                   </label>
+               </div>`}
+        <a href="https://anilist.co/user/${encodeURIComponent(linkedName)}" target="_blank" rel="noopener">🔗 Profil AniList</a>
+        <button type="button" onclick="unlinkAnilistFromAnimflix()" style="color: #f87171;">✂️ Dissocier AniList</button>`;
+}
+
 function renderUserAccountNav() {
     const container = document.getElementById('anilistNavContainer');
     if (!container) return;
 
     const escape = (typeof escapeHtml === 'function') ? escapeHtml : (s => s || '');
+
+    // Sans compte Animflix : rien à afficher d'autre (lecture, synchro et AniList passent par le compte)
+    if (!currentAnimflixUser) {
+        container.innerHTML = `
+            <button class="btn-anilist-nav" onclick="openAnimflixAuthModal('login')" title="Connexion ou création d'un compte Animflix">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                </svg>
+                <span>Mon Compte</span>
+            </button>
+        `;
+        return;
+    }
+
+    const profile = typeof getActiveProfile === 'function' ? getActiveProfile() : { name: currentAnimflixUser.username, avatar: '🍿', isKid: false };
+    const anilistOn = typeof getAnilistProfileState === 'function' && getAnilistProfileState(profile) === 'on';
     const showNsfw = (typeof getShowNsfwPreference === 'function') ? getShowNsfwPreference() : false;
 
-    // CAS 1 : Connecté à un compte Animflix
-    if (currentAnimflixUser) {
-        const hasAnilist = !!(currentAnimflixUser.anilist && currentAnimflixUser.anilist.name);
-        const anilistName = hasAnilist ? currentAnimflixUser.anilist.name : null;
-        const avatarUrl = (hasAnilist && currentAnimflixUser.anilist.avatar) 
-            ? currentAnimflixUser.anilist.avatar 
-            : 'https://anilist.co/img/icons/icon.svg';
+    container.innerHTML = `
+        <div id="anilistUserBadge" class="anilist-user-badge identity-badge" onclick="toggleAnilistDropdown(event)" tabindex="0" aria-haspopup="menu"
+             title="Profil : ${escape(profile.name)} · Compte : ${escape(currentAnimflixUser.username)}">
+            ${profileAvatarHtml(profile, escape)}
+            <span class="anilist-username">${escape(profile.name)}</span>
+            ${anilistOn ? `<span class="identity-anilist-mark" title="Suivi AniList actif pour ce profil">⚡</span>` : ''}
+            <span style="font-size: 10px; color: var(--text-faint);">▼</span>
 
-        container.innerHTML = `
-            <div id="anilistUserBadge" class="anilist-user-badge" onclick="toggleAnilistDropdown(event)" tabindex="0" title="Compte Animflix : ${escape(currentAnimflixUser.username)}">
-                ${hasAnilist 
-                    ? `<img class="anilist-avatar" src="${escape(avatarUrl)}" alt="${escape(anilistName)}" onerror="this.src='https://anilist.co/img/icons/icon.svg'">`
-                    : `<span class="profile-chip-avatar" style="font-size: 16px; margin-right: 2px;">🍿</span>`
-                }
-                <span class="anilist-username">${escape(currentAnimflixUser.username)}</span>
-                ${hasAnilist ? `<span title="Compte AniList synchronisé" style="font-size: 11px; color: #02a9ff;">⚡</span>` : ''}
-                <span style="font-size: 10px; color: var(--text-faint);">▼</span>
-                
-                <div class="anilist-dropdown" onclick="event.stopPropagation()">
-                    <div style="padding: 6px 10px 10px; border-bottom: 1px solid #23374d; margin-bottom: 6px;">
-                        <div style="font-size: 11px; color: var(--text-faint);">Compte Animflix</div>
-                        <div style="font-weight: bold; color: #02a9ff; font-size: 14px;">${escape(currentAnimflixUser.username)} 👋</div>
-                    </div>
+            <div class="anilist-dropdown identity-dropdown" onclick="event.stopPropagation()">
+                <div class="identity-section-title">Qui regarde ?</div>
+                ${identityProfileRowsHtml(escape)}
+                <button type="button" onclick="openProfileSettings()">⚙️ Gérer les profils</button>
 
-                    ${hasAnilist ? `
-                        <div style="padding: 4px 10px 8px; border-bottom: 1px solid rgba(255,255,255,0.06); margin-bottom: 6px; font-size: 12px; color: var(--text-muted);">
-                            <span style="color: #4ade80;">●</span> AniList lié : <b style="color: var(--text);">${escape(anilistName)}</b>
-                        </div>
-                        <a href="https://anilist.co/user/${encodeURIComponent(anilistName)}" target="_blank" rel="noopener">
-                            🔗 Profil AniList
-                        </a>
-                        <button onclick="unlinkAnilistFromAnimflix()" style="color: #f87171;">
-                            ✂️ Dissocier AniList
-                        </button>
-                    ` : `
-                        <button onclick="openAnilistAuthModal()" style="color: #02a9ff; font-weight: 600;">
-                            ⚡ Lier mon compte AniList
-                        </button>
-                    `}
+                <div class="identity-divider"></div>
+                <div class="identity-section-title">Compte Animflix</div>
+                <div class="identity-line">👤 <b>${escape(currentAnimflixUser.username)}</b></div>
+                ${identityAnilistHtml(escape)}
 
+                ${profile.isKid ? '' : `
                     <div class="anilist-dropdown-nsfw" onclick="toggleNsfwFilter(!getShowNsfwPreference())">
                         <span style="font-size: 12px; font-weight: 600;">🔞 Contenu 18+</span>
                         <label class="switch-nsfw" onclick="event.stopPropagation()">
                             <input type="checkbox" id="nsfwDropdownToggle" ${showNsfw ? 'checked' : ''} onchange="toggleNsfwFilter(this.checked)">
                             <span class="slider-nsfw"></span>
                         </label>
-                    </div>
+                    </div>`}
 
-                    <button onclick="logoutAnimflix()" style="border-top: 1px solid rgba(255,255,255,0.06); margin-top: 4px;">
-                        🚪 Se déconnecter d'Animflix
-                    </button>
-                </div>
+                <button type="button" onclick="logoutAnimflix()" style="border-top: 1px solid rgba(255,255,255,0.06); margin-top: 4px;">
+                    🚪 Se déconnecter d'Animflix
+                </button>
             </div>
-        `;
-        return;
-    }
-
-    // CAS 2 : Non connecté à Animflix, mais session AniList locale résiduelle
-    const localToken = localStorage.getItem('anilist_token');
-    const localUserRaw = localStorage.getItem('anilist_user');
-    let localAnilist = null;
-    try {
-        if (localUserRaw) localAnilist = JSON.parse(localUserRaw);
-    } catch(e) {}
-
-    if (localToken && localAnilist) {
-        const avatarUrl = localAnilist.avatar?.medium || localAnilist.avatar?.large || 'https://anilist.co/img/icons/icon.svg';
-        container.innerHTML = `
-            <div id="anilistUserBadge" class="anilist-user-badge" onclick="toggleAnilistDropdown(event)" tabindex="0" title="AniList invité : ${escape(localAnilist.name)}">
-                <img class="anilist-avatar" src="${escape(avatarUrl)}" alt="${escape(localAnilist.name)}" onerror="this.src='https://anilist.co/img/icons/icon.svg'">
-                <span class="anilist-username">${escape(localAnilist.name)}</span>
-                <span style="font-size: 10px; color: var(--text-faint);">▼</span>
-                <div class="anilist-dropdown" onclick="event.stopPropagation()">
-                    <div style="padding: 4px 10px 8px; border-bottom: 1px solid #23374d; margin-bottom: 6px;">
-                        <div style="font-size: 11px; color: var(--text-faint);">Session locale</div>
-                        <div style="font-weight: bold; color: #02a9ff; font-size: 13.5px;">${escape(localAnilist.name)} (Invité)</div>
-                    </div>
-                    <button onclick="openAnimflixAuthModal('register')" style="color: #4ade80; font-weight: bold;">
-                        💾 Sauvegarder sur un compte
-                    </button>
-                    <a href="${escape(localAnilist.siteUrl || 'https://anilist.co')}" target="_blank" rel="noopener">
-                        🔗 Profil AniList
-                    </a>
-                    <button onclick="logoutAnilist(true)">
-                        🚪 Déconnecter AniList
-                    </button>
-                </div>
-            </div>
-            <button class="btn-anilist-nav" onclick="openAnimflixAuthModal('login')" style="margin-left: 6px;" title="Se connecter à un compte Animflix">
-                👤 Connexion
-            </button>
-        `;
-        return;
-    }
-
-    // CAS 3 : Totalement déconnecté
-    container.innerHTML = `
-        <button class="btn-anilist-nav" onclick="openAnimflixAuthModal('login')" title="Connexion ou création d'un compte Animflix">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
-            </svg>
-            <span>Mon Compte</span>
-        </button>
+        </div>
     `;
+}
+
+function closeIdentityMenu() {
+    document.getElementById('anilistUserBadge')?.classList.remove('active');
+}
+
+function onIdentityProfileClick(profileId) {
+    closeIdentityMenu();
+    const active = typeof getActiveProfile === 'function' ? getActiveProfile() : null;
+    if (!active || active.id === profileId || typeof switchUserProfile !== 'function') return;
+    switchUserProfile(profileId);
+    if (typeof renderSettingsProfiles === 'function') renderSettingsProfiles();
+}
+
+function setActiveProfileAnilist(enabled) {
+    if (typeof setProfileAnilist !== 'function' || typeof getActiveProfile !== 'function') return;
+    const profile = getActiveProfile();
+    if (!setProfileAnilist(profile.id, enabled)) return;
+    if (typeof showToast === 'function') {
+        showToast(enabled
+            ? `⚡ Suivi AniList activé pour ${profile.name}`
+            : `Suivi AniList désactivé pour ${profile.name} : sa liste AniList n'est plus modifiée`);
+    }
+    if (typeof renderSettingsProfiles === 'function') renderSettingsProfiles();
+}
+
+function openProfileSettings() {
+    closeIdentityMenu();
+    const modal = document.getElementById('settingsModal');
+    if (modal && modal.style.display !== 'flex' && typeof toggleSettingsModal === 'function') toggleSettingsModal();
+    if (typeof showSettingsSection === 'function') showSettingsSection('general');
 }
 
 // Exposer globalement pour l'interopérabilité
@@ -606,3 +639,8 @@ window.closeAnimflixAuthModal = closeAnimflixAuthModal;
 window.switchAnimflixAuthTab = switchAnimflixAuthTab;
 window.handleAnimflixAuthSubmit = handleAnimflixAuthSubmit;
 window.renderUserAccountNav = renderUserAccountNav;
+window.profileAnilistPhoto = profileAnilistPhoto;
+window.onIdentityProfileClick = onIdentityProfileClick;
+window.setActiveProfileAnilist = setActiveProfileAnilist;
+window.openProfileSettings = openProfileSettings;
+window.closeIdentityMenu = closeIdentityMenu;

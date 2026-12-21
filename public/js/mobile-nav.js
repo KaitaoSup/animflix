@@ -23,7 +23,7 @@
     }
 
     function hasAnilist() {
-        return !!(localStorage.getItem('anilist_token') && typeof currentAnilistUser !== 'undefined' && currentAnilistUser);
+        return !!(getAnilistToken() && typeof currentAnilistUser !== 'undefined' && currentAnilistUser);
     }
 
     // Sans compte AniList relié, l'onglet mène à la connexion : « AniList » plutôt qu'« En cours »

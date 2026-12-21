@@ -90,7 +90,7 @@
 
     function isLinked() {
         try {
-            return !!(localStorage.getItem('anilist_token') && typeof currentAnilistUser !== 'undefined' && currentAnilistUser);
+            return !!(getAnilistToken() && typeof currentAnilistUser !== 'undefined' && currentAnilistUser);
         } catch (e) {
             return false;
         }

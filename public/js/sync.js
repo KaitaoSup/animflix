@@ -313,6 +313,8 @@ function refreshUiAfterSync(touched) {
     const affectsActive = touched.has('profiles') || touched.has(`history:${active}`) || touched.has(`favorites:${active}`);
     if (touched.has('prefs') && typeof loadUserSettings === 'function') loadUserSettings();
     if (touched.has('profiles') && typeof renderSettingsProfiles === 'function') renderSettingsProfiles();
+    // Suivi AniList du profil actif changé depuis un autre appareil
+    if (touched.has('profiles') && typeof refreshAnilistProfileState === 'function') refreshAnilistProfileState();
     if (affectsActive && typeof renderHomeScreen === 'function') {
         const tab = typeof getActiveHomeTab === 'function' ? getActiveHomeTab() : 'home';
         if (tab === 'home' || tab === 'history' || tab === 'favorites') renderHomeScreen();

@@ -1,6 +1,6 @@
     // --- RENDU DU DASHBOARD DE LA PAGE D'ACCUEIL (PAGE PRINCIPALE) ---
     function renderHomeMainDashboardHtml(container) {
-        const token = localStorage.getItem('anilist_token');
+        const token = getAnilistToken();
         const hasAnilist = !!(token && currentAnilistUser);
         const userName = (hasAnilist && currentAnilistUser?.name) ? currentAnilistUser.name : '';
         const userAvatar = (hasAnilist && (currentAnilistUser?.avatar?.medium || currentAnilistUser?.avatar?.large)) || '';
@@ -119,7 +119,13 @@
         // En-tête compact : salutation (compte connu) ou présentation (première visite)
         const hour = new Date().getHours();
         const hello = hour >= 5 && hour < 18 ? 'Bonjour' : 'Bonsoir';
-        const accountName = userName || ((typeof currentAnimflixUser !== 'undefined' && currentAnimflixUser?.username) || '');
+        // Plusieurs profils : on salue le profil qui regarde (pas le compte ni AniList)
+        const profiles = typeof getUserProfiles === 'function' ? getUserProfiles() : [];
+        const activeProfile = typeof getActiveProfile === 'function' ? getActiveProfile() : null;
+        const profileName = profiles.length > 1 && activeProfile ? activeProfile.name : '';
+        const accountName = profileName || userName || ((typeof currentAnimflixUser !== 'undefined' && currentAnimflixUser?.username) || '');
+        // « Connecter AniList » seulement sans compte AniList lié (profil Enfant ou suivi coupé : rien à proposer)
+        const canConnectAnilist = typeof getAnilistProfileState !== 'function' || getAnilistProfileState() === 'none';
         const isFirstVisit = !hasAnilist && continueGroups.length === 0;
         let headerHtml;
         if (isFirstVisit) {
@@ -127,10 +133,10 @@
                 <div class="home-intro">
                     <h1 class="home-intro-title">Vos animes en streaming direct, sans attendre le téléchargement</h1>
                     <p class="home-intro-desc">Cherchez un anime ou parcourez les tendances : la lecture démarre en quelques secondes.
-                        Connectez AniList pour suivre votre progression et voir vos nouveaux épisodes ici.</p>
+                        ${canConnectAnilist ? 'Connectez AniList pour suivre votre progression et voir vos nouveaux épisodes ici.' : ''}</p>
                     <div class="home-intro-actions">
                         <button class="btn-hero-primary" onclick="switchHomeTab('discover')">${uiIcon('discover')}<span>Explorer les tendances</span></button>
-                        <button class="btn-hero-secondary" onclick="switchHomeTab('anilist')">${uiIcon('cloud')}<span>Connecter AniList</span></button>
+                        ${canConnectAnilist ? `<button class="btn-hero-secondary" onclick="switchHomeTab('anilist')">${uiIcon('cloud')}<span>Connecter AniList</span></button>` : ''}
                     </div>
                 </div>`;
         } else {
@@ -139,12 +145,14 @@
             if (hasAnilist && anilistCount) summary.push(`${anilistCount} suivi${anilistCount > 1 ? 's' : ''} sur AniList`);
             headerHtml = `
                 <div class="home-greeting">
-                    ${userAvatar ? `<img src="${escapeHtml(userAvatar)}" alt="" class="home-greeting-avatar">` : ''}
+                    ${profileName && activeProfile
+                        ? `<span class="home-greeting-avatar home-greeting-avatar-emoji" aria-hidden="true">${escapeHtml(activeProfile.avatar || '👤')}</span>`
+                        : (userAvatar ? `<img src="${escapeHtml(userAvatar)}" alt="" class="home-greeting-avatar">` : '')}
                     <div class="home-greeting-text">
                         <h1 class="home-greeting-title">${hello}${accountName ? `, ${escapeHtml(accountName)}` : ''}</h1>
                         <p class="home-greeting-sub">${escapeHtml(summary.join(' · ') || 'Que regarde-t-on aujourd’hui ?')}</p>
                     </div>
-                    ${!hasAnilist ? `<button class="btn-hero-secondary home-greeting-action" onclick="switchHomeTab('anilist')">${uiIcon('cloud')}<span>Connecter AniList</span></button>` : ''}
+                    ${!hasAnilist && canConnectAnilist ? `<button class="btn-hero-secondary home-greeting-action" onclick="switchHomeTab('anilist')">${uiIcon('cloud')}<span>Connecter AniList</span></button>` : ''}
                 </div>`;
         }
 
@@ -176,7 +184,7 @@
         const homeView = document.getElementById('homeView');
         if (!homeView) return;
 
-        const token = localStorage.getItem('anilist_token');
+        const token = getAnilistToken();
         const hasAnilist = !!(token && currentAnilistUser);
         const activeTab = (typeof getActiveHomeTab === 'function') ? getActiveHomeTab() : 'home';
 
@@ -223,7 +231,7 @@
                         ${uiIcon('admin')}<span>Serveur</span>
                     </button>
                 ` : ''}
-                ${!hasAnilist ? `
+                ${!hasAnilist && (typeof getAnilistProfileState !== 'function' || getAnilistProfileState() === 'none') ? `
                     <button class="home-tab-btn ${activeTab === 'anilist' ? 'active' : ''}" onclick="switchHomeTab('anilist')" style="margin-left: auto;">
                         ${uiIcon('cloud')}<span>Connexion AniList</span>
                     </button>
@@ -511,6 +519,25 @@
     window.openRandomWatchingAnime = openRandomWatchingAnime;
 
     function renderLoggedOutHomeHtml(container) {
+        const state = typeof getAnilistProfileState === 'function' ? getAnilistProfileState() : 'none';
+        const profile = typeof getActiveProfile === 'function' ? getActiveProfile() : { name: '' };
+        if (state === 'off' || state === 'kid') {
+            container.innerHTML = `
+                <div class="anilist-home-connect-promo">
+                    <h3>${state === 'kid' ? 'Pas de suivi AniList sur un profil Enfant' : `Suivi AniList désactivé pour ${escapeHtml(profile.name)}`}</h3>
+                    <p>
+                        ${state === 'kid'
+                            ? "Ce profil garde son propre historique Animflix, sans jamais toucher à la liste AniList du compte."
+                            : "Ce profil garde son propre historique Animflix. Activez le suivi pour qu'il utilise la liste AniList du compte : progression cochée automatiquement, animes en cours et nouveaux épisodes."}
+                    </p>
+                    ${state === 'off' ? `
+                        <button class="btn-anilist-nav" onclick="setProfileAnilist(getActiveProfile().id, true)" style="font-size: 14px; padding: 11px 22px;">
+                            <span>Activer le suivi AniList pour ce profil</span>
+                        </button>` : ''}
+                </div>
+            `;
+            return;
+        }
         container.innerHTML = `
             <div class="empty-state" style="grid-column: 1 / -1; margin-bottom: 20px;">
                 Tapez le nom d'un anime ci-dessus pour lancer la recherche 🍿

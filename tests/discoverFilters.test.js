@@ -16,6 +16,7 @@ function loadDiscover({ store = {} } = {}) {
     window: { addEventListener() {} },
     console: { log() {}, warn() {}, error() {} },
     escapeHtml: (s) => String(s),
+    getAnilistToken: () => store.anilist_token ?? null,
     jsArg: (s) => JSON.stringify(s),
     posterOnErrorAttr: () => '',
     renderSkeletonGrid: () => '',

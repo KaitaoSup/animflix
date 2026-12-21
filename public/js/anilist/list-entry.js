@@ -137,7 +137,7 @@
      */
     function maybePromptAnilistRating() {
         const media = typeof currentAnilistMedia !== 'undefined' ? currentAnilistMedia : null;
-        if (!media || !localStorage.getItem('anilist_token')) return false;
+        if (!media || !getAnilistToken()) return false;
         if (media.mediaListEntry?.score) return false;
         const anchor = document.getElementById('playerNextEpOverlay');
         if (!anchor?.parentElement) return false;

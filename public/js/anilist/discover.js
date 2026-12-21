@@ -137,7 +137,7 @@
     }
 
     function discoverHidesList() {
-        return isDiscoverHideListOn() && !!localStorage.getItem('anilist_token');
+        return isDiscoverHideListOn() && !!getAnilistToken();
     }
 
     // Années proposées : de l'an prochain (annonces) à 2000, puis par décennie jusqu'aux années 1970
@@ -245,7 +245,7 @@
     // Statut, année (sauf « Par saison », qui a son propre sélecteur), note minimale, « Masquer ma liste »
     function renderDiscoverExtraFiltersHtml() {
         const hideOn = isDiscoverHideListOn();
-        const anilistLinked = !!localStorage.getItem('anilist_token');
+        const anilistLinked = !!getAnilistToken();
         return `
             <div class="discover-filters-extra" role="group" aria-label="Filtres">
                 ${renderDiscoverSelectHtml('status', 'Statut de diffusion', DISCOVER_STATUSES, currentDiscoverStatus)}

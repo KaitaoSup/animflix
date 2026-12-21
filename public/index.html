@@ -833,6 +833,15 @@
                       <div id="settingsProfileList" class="settings-profiles-chips">
                           <!-- Rempli dynamiquement -->
                       </div>
+                      <label class="theme-anime-accent" id="prefProfileAnilistRow">
+                          <input type="checkbox" id="prefProfileAnilist" onchange="setActiveProfileAnilist(this.checked)">
+                          <span data-scope="synced">⚡ Suivi AniList pour le profil actif</span>
+                      </label>
+                      <div class="settings-hint" id="prefProfileAnilistHint"></div>
+                      <label class="theme-anime-accent">
+                          <input type="checkbox" id="prefProfilePicker" onchange="setProfilePickerEnabled(this.checked)">
+                          <span data-scope="device">Demander « Qui regarde ? » au démarrage</span>
+                      </label>
                   </div>
 
                   <!-- Couleur d'interface préférée -->
@@ -1092,8 +1101,12 @@
               </div>
               <div style="background: rgba(255,255,255,0.03); border: 1px solid #23374d; border-radius: 8px; padding: 10px 12px;">
                   <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; color: var(--text);">
-                      <input type="checkbox" id="newProfileKidCheckbox">
-                      <span>👶 Profil Enfant (Verrouiller le filtre 18+)</span>
+                      <input type="checkbox" id="newProfileKidCheckbox" onchange="syncNewProfileAnilistCheckbox()">
+                      <span>👶 Profil Enfant (filtre 18+ verrouillé, pas de suivi AniList)</span>
+                  </label>
+                  <label id="newProfileAnilistRow" style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; color: var(--text); margin-top: 8px;">
+                      <input type="checkbox" id="newProfileAnilistCheckbox">
+                      <span>⚡ Utiliser le compte AniList lié (progression, animes en cours)</span>
                   </label>
               </div>
               <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px;">
@@ -1222,6 +1235,7 @@
   <script src="/js/router.js?v={{ASSET_VERSION}}"></script>
   <script src="/js/tv.js?v={{ASSET_VERSION}}"></script>
   <script src="/js/mobile-nav.js?v={{ASSET_VERSION}}"></script>
+  <script src="/js/profile-picker.js?v={{ASSET_VERSION}}"></script>
   <script src="/js/party.js?v={{ASSET_VERSION}}"></script>
 </body>
 </html>

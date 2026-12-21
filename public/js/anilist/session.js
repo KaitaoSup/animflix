@@ -1,6 +1,7 @@
     // Appel GraphQL via proxy interne
-    async function callAnilistGraphQL(query, variables = {}) {
-        const token = localStorage.getItem('anilist_token');
+    // opts.token : jeton à utiliser (vérification d'un jeton tout juste saisi), sinon celui du profil actif
+    async function callAnilistGraphQL(query, variables = {}, opts = {}) {
+        const token = opts.token !== undefined ? opts.token : getAnilistToken();
         const headers = { 'Content-Type': 'application/json' };
         if (token) {
             headers['Authorization'] = 'Bearer ' + token;
@@ -31,7 +32,9 @@
             } catch(e) {}
         }
         checkUrlForAnilistToken();
-        const token = localStorage.getItem('anilist_token');
+        // Profil sans suivi AniList : ni vérification du compte ni liste « En cours »
+        const token = getAnilistToken();
+        lastAnilistProfileState = getAnilistProfileState();
         renderAnilistNav();
         renderHomeScreen();
 
@@ -90,6 +93,7 @@
             const token = params.get('access_token');
             if (token) {
                 localStorage.setItem('anilist_token', token);
+                enableAnilistForActiveProfile();
                 history.replaceState(null, '', window.location.pathname + window.location.search);
                 if (typeof linkAnilistToAnimflix === 'function' && window.currentAnimflixUser) {
                     linkAnilistToAnimflix(token, true).catch(() => {});
@@ -119,7 +123,7 @@
         const container = document.getElementById('anilistNavContainer');
         if (!container) return;
 
-        const token = localStorage.getItem('anilist_token');
+        const token = getAnilistToken();
         if (token && currentAnilistUser) {
             const avatarUrl = currentAnilistUser.avatar?.medium || currentAnilistUser.avatar?.large || 'https://anilist.co/img/icons/icon.svg';
             const showNsfw = getShowNsfwPreference();
@@ -161,8 +165,52 @@
         }
     }
 
-    // Gestion de la modale d'authentification
+    // AniList lié depuis ce profil : il l'utilise (sauf profil Enfant)
+    function enableAnilistForActiveProfile() {
+        const profile = getActiveProfile();
+        if (!profile.isKid && !profileUsesAnilist(profile)) setProfileAnilist(profile.id, true);
+    }
+
+    // Suivi AniList du profil actif changé (changement de profil, réglage, synchro) : liste rechargée ou retirée
+    let lastAnilistProfileState = null;
+    async function onAnilistProfileChanged() {
+        lastAnilistProfileState = getAnilistProfileState();
+        if (!getAnilistToken()) {
+            anilistWatchingList = [];
+            if (currentAnimeItem && typeof renderAnilistDetailCard === 'function') renderAnilistDetailCard();
+            if (typeof updatePlayerTrackButton === 'function') updatePlayerTrackButton();
+            renderAnilistNav();
+            renderHomeScreen();
+            return;
+        }
+        renderAnilistNav();
+        renderHomeScreen(); // historique et favoris du nouveau profil, sans attendre AniList
+        await loadAnilistWatchingList();
+    }
+
+    // Après une synchro des profils : n'agit que si l'état AniList du profil actif a vraiment changé
+    function refreshAnilistProfileState() {
+        if (getAnilistProfileState() !== lastAnilistProfileState) onAnilistProfileChanged();
+    }
+
+    // « Connecter AniList » : passe d'abord par le compte Animflix (le lien AniList y est rattaché) ;
+    // compte déjà lié mais suivi coupé pour ce profil : il suffit de l'activer
     function openAnilistAuthModal() {
+        const state = getAnilistProfileState();
+        if (state === 'kid') {
+            showToast("🧒 Les profils Enfant n'utilisent pas AniList.");
+            return;
+        }
+        if (state === 'off') {
+            setProfileAnilist(getActiveProfile().id, true);
+            showToast(`⚡ Suivi AniList activé pour le profil ${getActiveProfile().name}`);
+            return;
+        }
+        if (!window.currentAnimflixUser) {
+            showToast("👤 Connectez-vous d'abord à votre compte Animflix, puis liez AniList.");
+            if (typeof openAnimflixAuthModal === 'function') openAnimflixAuthModal('login');
+            return;
+        }
         const modal = document.getElementById('anilistAuthModal');
         if (!modal) return;
         const clientIdInput = document.getElementById('anilistClientIdInput');
@@ -200,10 +248,11 @@
         showToast("Vérification du compte AniList... ⏳");
         try {
             const query = `query { Viewer { id name avatar { large medium } siteUrl options { displayAdultContent } } }`;
-            const data = await callAnilistGraphQL(query);
+            const data = await callAnilistGraphQL(query, {}, { token });
             if (data && data.Viewer) {
                 currentAnilistUser = data.Viewer;
                 localStorage.setItem('anilist_user', JSON.stringify(currentAnilistUser));
+                enableAnilistForActiveProfile();
                 if (typeof linkAnilistToAnimflix === 'function' && window.currentAnimflixUser) {
                     linkAnilistToAnimflix(token, false).catch(() => {});
                 }

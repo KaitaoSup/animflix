@@ -465,7 +465,7 @@ async function renderAnilistStatsSection() {
     const el = document.getElementById('statsAnilistSection');
     if (!el) return;
     const user = (typeof currentAnilistUser !== 'undefined' && currentAnilistUser) || null;
-    if (!user?.id || !localStorage.getItem('anilist_token') || typeof callAnilistGraphQL !== 'function') {
+    if (!user?.id || !getAnilistToken() || typeof callAnilistGraphQL !== 'function') {
         el.innerHTML = '';
         return;
     }

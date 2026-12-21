@@ -53,27 +53,78 @@ function saveUserProfiles(profiles) {
     if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
 }
 
-function switchUserProfile(profileId) {
+// --- SUIVI ANILIST PAR PROFIL ---
+// Le compte AniList est lié au compte Animflix (un seul jeton), mais chaque profil choisit s'il l'utilise :
+// un profil sans suivi ne lit ni ne modifie la liste AniList (progression, « En cours », nouveaux épisodes).
+// Par défaut : le profil principal oui, les autres non ; un profil Enfant jamais.
+function profileUsesAnilist(profile) {
+    if (!profile || profile.isKid) return false;
+    if (typeof profile.anilist === 'boolean') return profile.anilist;
+    return profile.id === 'default';
+}
+
+function readAccountAnilistToken() {
+    try { return localStorage.getItem('anilist_token'); } catch (e) { return null; }
+}
+
+// Jeton AniList utilisable par le profil actif (null : pas de compte lié, ou suivi coupé pour ce profil)
+function getAnilistToken() {
+    const token = readAccountAnilistToken();
+    if (!token) return null;
+    return profileUsesAnilist(getActiveProfile()) ? token : null;
+}
+
+// 'on' (suivi actif), 'off' (compte AniList lié, suivi coupé pour ce profil), 'kid' (profil Enfant), 'none' (aucun compte lié)
+function getAnilistProfileState(profile = getActiveProfile()) {
+    if (!readAccountAnilistToken()) return 'none';
+    if (profile.isKid) return 'kid';
+    return profileUsesAnilist(profile) ? 'on' : 'off';
+}
+
+function setProfileAnilist(profileId, enabled) {
+    const profiles = getUserProfiles();
+    const target = profiles.find(p => p.id === profileId);
+    if (!target || target.isKid) return false;
+    target.anilist = !!enabled;
+    saveUserProfiles(profiles);
+    if (profileId === getActiveProfile().id) notifyAnilistProfileChange();
+    return true;
+}
+
+// Le suivi AniList du profil actif a pu changer : la liste AniList est rechargée ou retirée (anilist/session.js)
+function notifyAnilistProfileChange() {
+    if (typeof onAnilistProfileChanged === 'function') onAnilistProfileChanged();
+    else {
+        if (typeof renderHomeScreen === 'function') renderHomeScreen();
+        if (typeof renderAnilistNav === 'function') renderAnilistNav();
+    }
+}
+
+function switchUserProfile(profileId, { silent = false } = {}) {
     const profiles = getUserProfiles();
     const target = profiles.find(p => p.id === profileId);
     if (!target) return;
     localStorage.setItem(STORAGE_KEY_ACTIVE_PROFILE_ID, profileId);
-    if (typeof showToast === 'function') {
+    if (!silent && typeof showToast === 'function') {
         showToast(`👤 Profil actif : ${target.avatar} ${target.name}`);
     }
-    if (typeof renderHomeScreen === 'function') renderHomeScreen();
-    if (typeof renderAnilistNav === 'function') renderAnilistNav();
+    notifyAnilistProfileChange();
 }
 
-function createUserProfile(name, avatar = '👤', isKid = false) {
+function createUserProfile(name, avatar = '👤', isKid = false, useAnilist = false) {
     if (!name || !name.trim()) return null;
     const profiles = getUserProfiles();
-    const id = 'p_' + Date.now().toString(36);
+    // Partie aléatoire : deux profils créés dans la même milliseconde (ou sur deux appareils) restent distincts
+    let id;
+    do {
+        id = 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    } while (profiles.some(p => p.id === id));
     profiles.push({
         id,
         name: name.trim(),
         avatar: avatar || '👤',
-        isKid: !!isKid
+        isKid: !!isKid,
+        anilist: !isKid && !!useAnilist
     });
     saveUserProfiles(profiles);
     switchUserProfile(id);
@@ -784,4 +835,8 @@ window.getUserProfiles = getUserProfiles;
 window.getActiveProfile = getActiveProfile;
 window.switchUserProfile = switchUserProfile;
 window.createUserProfile = createUserProfile;
+window.profileUsesAnilist = profileUsesAnilist;
+window.getAnilistToken = getAnilistToken;
+window.getAnilistProfileState = getAnilistProfileState;
+window.setProfileAnilist = setProfileAnilist;
 window.deleteUserProfile = deleteUserProfile;

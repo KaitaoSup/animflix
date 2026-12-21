@@ -23,6 +23,7 @@ function loadMobileNav({ anilistUser = null } = {}) {
       body: { classList: { toggle() {}, remove() {}, add() {}, contains: () => false } }
     },
     localStorage: { getItem: (k) => store[k] ?? null },
+    getAnilistToken: () => store.anilist_token ?? null,
     MutationObserver: class { observe() {} },
     requestAnimationFrame: (fn) => fn(),
     uiIcon: (name) => `<i data-icon="${name}"></i>`,

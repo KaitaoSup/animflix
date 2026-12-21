@@ -96,6 +96,10 @@
 
     // Échap : ferme d'abord ce qui est par-dessus (menu, fenêtre), puis le plein écran, puis le lecteur
     function handleEscape() {
+        if (typeof isProfilePickerOpen === 'function' && isProfilePickerOpen()) {
+            closeProfilePicker();
+            return;
+        }
         const anilistBadge = document.getElementById('anilistUserBadge');
         if (anilistBadge && anilistBadge.classList.contains('active')) {
             anilistBadge.classList.remove('active');
@@ -142,6 +146,7 @@
         }
         // Un dialogue ouvert garde le clavier (Espace / Entrée valident son bouton)
         if (typeof isUiDialogOpen === 'function' && isUiDialogOpen()) return;
+        if (typeof isProfilePickerOpen === 'function' && isProfilePickerOpen()) return;
         if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e)) return;
 
         if (runTable(GLOBAL_SHORTCUTS, e)) return;

@@ -70,6 +70,7 @@ const PRECACHE_ASSETS = [
   '/js/router.js',
   '/js/tv.js',
   '/js/mobile-nav.js',
+  '/js/profile-picker.js',
   '/js/party.js',
   '/manifest.json',
   '/icons/icon.svg',

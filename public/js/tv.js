@@ -193,6 +193,11 @@
         if (uiDialog) {
             return Array.from(uiDialog.querySelectorAll('button')).filter(el => isElementVisible(el));
         }
+        // « Qui regarde ? » au démarrage (js/profile-picker.js)
+        const profilePicker = document.getElementById('profilePickerOverlay');
+        if (profilePicker) {
+            return Array.from(profilePicker.querySelectorAll('button, input')).filter(el => isElementVisible(el));
+        }
         const activeModal = document.querySelector('.anilist-modal-overlay[style*="display: flex"], .anilist-modal-overlay[style*="display: block"]');
         if (activeModal) {
             return Array.from(activeModal.querySelectorAll('button, input, select, textarea, a, [tabindex="0"]'))
@@ -448,6 +453,12 @@
         // 0. Dialogue de confirmation : Retour = Annuler
         if (typeof isUiDialogOpen === 'function' && isUiDialogOpen()) {
             cancelUiDialog();
+            return true;
+        }
+
+        // « Qui regarde ? » : Retour garde le profil actuel
+        if (typeof isProfilePickerOpen === 'function' && isProfilePickerOpen()) {
+            closeProfilePicker();
             return true;
         }
 
