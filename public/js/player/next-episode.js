@@ -255,12 +255,7 @@
 
         currentActiveFileIndex = nextFile.id;
         currentStreamOffset = 0;
-        if (nextFile.episode) {
-            currentDetectedEpisode = nextFile.episode;
-            const epBadge = document.getElementById('detailEpisodeBadge');
-            if (epBadge) epBadge.innerText = '🎬 Épisode ' + nextFile.episode;
-            updatePlayerTrackButton();
-        }
+        setCurrentEpisode(nextFile.episode);
         const newVlcUrl = "http://" + TORR_HOST + ":8090/stream?link=" + encodeURIComponent(currentAnimeItem.lienMagnet) + "&index=" + nextFile.id + "&play";
         updateVlcLinks(newVlcUrl);
         showToast(`🎬 Enchaînement : ${nextFile.label}`);

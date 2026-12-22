@@ -63,6 +63,10 @@
                     || files.find(f => f.episode === targetEp)
                     || files[0];
                 currentActiveFileIndex = selectedFile.id;
+                // Toujours recaler le numéro sur le fichier lu, même s'il est déjà lancé : sinon l'épisode
+                // déduit du titre du pack partait dans l'historique et sur AniList
+                setCurrentEpisode(selectedFile.episode);
+                if (typeof repairPackHistoryEpisodes === 'function') repairPackHistoryEpisodes(anime.lienMagnet, files);
 
                 files.forEach(f => {
                     const btn = document.createElement('button');
@@ -83,11 +87,7 @@
                         btn.classList.add('active');
                         currentActiveFileIndex = f.id;
                         currentStreamOffset = 0;
-                        if (f.episode) {
-                            currentDetectedEpisode = f.episode;
-                            document.getElementById('detailEpisodeBadge').innerText = '🎬 Épisode ' + f.episode;
-                            updatePlayerTrackButton();
-                        }
+                        setCurrentEpisode(f.episode);
                         const newVlcUrl = "http://" + TORR_HOST + ":8090/stream?link=" + encodeURIComponent(anime.lienMagnet) + "&index=" + f.id + "&play";
                         updateVlcLinks(newVlcUrl);
                         showToast(`🎬 Lecture : ${f.label}`);
@@ -105,15 +105,16 @@
                     if (typeof AppRouter !== 'undefined') AppRouter.sync(AppRouter.watchPath(anime.lienMagnet, selectedFile.id), { replace: true });
                     const matchedVlcUrl = "http://" + TORR_HOST + ":8090/stream?link=" + encodeURIComponent(anime.lienMagnet) + "&index=" + selectedFile.id + "&play";
                     updateVlcLinks(matchedVlcUrl);
-                    if (selectedFile.episode) {
-                        currentDetectedEpisode = selectedFile.episode;
-                        document.getElementById('detailEpisodeBadge').innerText = '🎬 Épisode ' + selectedFile.episode;
-                        updatePlayerTrackButton();
-                    }
                     if (typeof checkAndShowResumeBanner === 'function') {
                         checkAndShowResumeBanner(anime.lienMagnet, selectedFile.id, anime);
                     }
                     startStreamingInPlayer(anime.lienMagnet, anime.titre, matchedVlcUrl, selectedFile.id, 0);
+                } else if (selectedFile.episode && selectedFile.episode !== targetEp) {
+                    // Déjà lancé avec un numéro supposé : AniSkip et la reprise dépendent du bon épisode
+                    if (typeof checkAniSkipForCurrentEpisode === 'function') checkAniSkipForCurrentEpisode();
+                    if (!currentStreamOffset && typeof checkAndShowResumeBanner === 'function') {
+                        checkAndShowResumeBanner(anime.lienMagnet, selectedFile.id, anime);
+                    }
                 }
             }
         } catch (e) {
@@ -128,6 +129,7 @@
         }
         currentAnimeItem = anime;
         currentActiveFileIndex = initialFileIndex || 1;
+        window._currentPackFiles = null; // fichiers du torrent précédent (rechargés par loadPackEpisodes)
         currentActiveAudioIndex = null;
         currentStreamOffset = initialSeek || 0;
 

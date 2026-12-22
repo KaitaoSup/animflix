@@ -42,7 +42,7 @@ function loadPlayer({ ep = 5, pack = null, fileIndex = 1, total = 12, anime = { 
     getAnimeDetails: () => ({ animeName: 'Anime' }),
     closeDetailView: () => { calls.closeDetail++; },
     executeSearchForAnime: (q, info) => calls.searches.push({ q, nextEp: info.nextEp, autoPlayDirect: info.autoPlayDirect }),
-    updatePlayerTrackButton: () => {},
+    setCurrentEpisode: (n) => { ctx.currentDetectedEpisode = n; },
     updateVlcLinks: () => {},
     startStreamingInPlayer: (magnet, titre, url, index) => calls.streams.push(index),
     callAnilistGraphQL: async () => ({ Media: { relations: { edges } } }),

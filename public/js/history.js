@@ -193,6 +193,24 @@ function savePlaybackHistoryList(list) {
     if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
 }
 
+/**
+ * Corrige les entrées d'un pack enregistrées avec un mauvais numéro (« S02E01-13 » : l'épisode 4 était
+ * noté 13), d'après la liste de ses fichiers. L'ordre de l'historique ne change pas.
+ */
+function repairPackHistoryEpisodes(magnet, files) {
+    const episodes = new Map(files.filter(f => f.episode).map(f => [getStreamKey(magnet, f.id), `Épisode ${f.episode}`]));
+    const history = getPlaybackHistory();
+    let changed = false;
+    history.forEach(h => {
+        const episode = episodes.get(h.key);
+        if (!episode || h.episode === episode) return;
+        h.episode = episode;
+        h.updatedAt = (h.updatedAt || 0) + 1; // la version corrigée l'emporte à la synchro entre appareils
+        changed = true;
+    });
+    if (changed) savePlaybackHistoryList(history);
+}
+
 // Vérifie si une reprise de lecture existe pour un stream donné
 function getPlaybackResume(magnet, fileIndex, animeName = null, episode = null) {
     if (!magnet) return null;

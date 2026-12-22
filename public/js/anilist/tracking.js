@@ -16,6 +16,46 @@
         if (img) img.src = cover;
     }
 
+    // Fichier du pack en cours de lecture (null hors pack, ou liste des fichiers pas encore chargée)
+    function currentPackFile() {
+        const files = window._currentPackFiles;
+        return (Array.isArray(files) && files.find(f => f.id === currentActiveFileIndex)) || null;
+    }
+
+    /**
+     * Numéro de l'épisode en cours. Pour un pack, le titre (« S02E01-13 ») ne dit pas lequel est lu :
+     * le fichier fait foi, puis l'épisode demandé ; à défaut, le premier de la plage.
+     */
+    function detectCurrentEpisode(anime) {
+        const file = currentPackFile();
+        if (file?.episode) return file.episode;
+        if (anime.targetEpisode) return anime.targetEpisode;
+        if (Number.isInteger(anime.episode)) return anime.episode; // épisode gardé sur le serveur
+        const label = anime.episode || getAnimeDetails(anime).episode;
+        const range = String(label || '').match(/Épisodes\s*0*(\d+)\s*[-~]/i);
+        return range ? parseInt(range[1], 10) : extractEpisodeNumber(label, anime.titre);
+    }
+
+    /** Pack dont l'épisode lu n'est pas identifié : le numéro affiché est une supposition, à ne pas enregistrer seul */
+    function isCurrentEpisodeUncertain() {
+        if (!currentAnimeItem) return false;
+        if (Array.isArray(window._currentPackFiles)) return !currentPackFile()?.episode;
+        if (currentAnimeItem.targetEpisode) return false;
+        return /^(Épisodes\s|Intégrale|Saison Complète)/i.test(parseAnimeDetails(currentAnimeItem.titre).episode);
+    }
+
+    /** Change l'épisode en cours (fichier d'un pack) et tout ce qui affiche son numéro */
+    function setCurrentEpisode(ep) {
+        if (!ep) return;
+        currentDetectedEpisode = ep;
+        const badge = document.getElementById('detailEpisodeBadge');
+        if (badge) badge.innerText = '🎬 Épisode ' + ep;
+        const overlayBadge = document.getElementById('playerOverlayEpBadge');
+        if (overlayBadge) overlayBadge.innerText = 'Ép. ' + ep;
+        if (currentAnilistMedia) renderAnilistDetailCard();
+        updatePlayerTrackButton();
+    }
+
     // Synchronisation AniList pour la fiche détail
     async function syncAnilistForDetail(anime) {
         const container = document.getElementById('detailAnilistSection');
@@ -26,7 +66,7 @@
 
         const parsed = getAnimeDetails(anime);
         const animeName = anime.animeName || parsed.animeName || anime.cleanTitle || 'Anime';
-        currentDetectedEpisode = extractEpisodeNumber(anime.episode || parsed.episode, anime.titre);
+        currentDetectedEpisode = detectCurrentEpisode(anime);
 
         renderAnilistDetailCard(true);
 
@@ -246,6 +286,8 @@
         let newStatus = currentAnilistMedia.mediaListEntry?.status || 'CURRENT';
         if (total && targetProgress >= total) {
             newStatus = 'COMPLETED';
+        } else if (total && newStatus === 'COMPLETED') {
+            newStatus = 'CURRENT'; // progression corrigée vers le bas : la série n'est plus terminée
         }
 
         try {
@@ -369,6 +411,8 @@
             openAnilistAuthModal();
             return;
         }
+        // Épisode revu : le suivi automatique ne fait jamais reculer la progression
+        if (isAuto && (currentAnilistMedia.mediaListEntry?.progress || 0) >= currentDetectedEpisode) return;
         await setAnilistProgress(currentDetectedEpisode);
         if (isAuto) {
             showToast(`🎉 Progression automatique : Épisode ${currentDetectedEpisode} vu sur AniList !`);
@@ -381,7 +425,7 @@
         if (!video) return;
 
         video.addEventListener('timeupdate', () => {
-            if (!hasAutoTrackedCurrentEpisode && currentAnilistMedia && getAnilistToken()) {
+            if (!hasAutoTrackedCurrentEpisode && currentAnilistMedia && getAnilistToken() && !isCurrentEpisodeUncertain()) {
                 const totalDur = currentTotalDuration > 0 ? currentTotalDuration : 1440;
                 const curTime = (video.currentTime || 0) + currentStreamOffset;
                 if (totalDur > 60) {
@@ -395,7 +439,7 @@
         });
 
         video.addEventListener('ended', () => {
-            if (!hasAutoTrackedCurrentEpisode && currentAnilistMedia && getAnilistToken()) {
+            if (!hasAutoTrackedCurrentEpisode && currentAnilistMedia && getAnilistToken() && !isCurrentEpisodeUncertain()) {
                 hasAutoTrackedCurrentEpisode = true;
                 trackCurrentPlayingEpisode(true);
             }
