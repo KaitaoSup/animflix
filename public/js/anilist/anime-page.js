@@ -920,6 +920,42 @@
         }
     }
 
+    // Entrées du menu « Plus » (js/more-menu.js), dessinées à chaque ouverture : toujours à jour
+    function renderAnimeMoreItems() {
+        const media = animePageState.media;
+        if (!media) return '';
+        const model = computeEpisodeModel(media);
+        const isFav = isAnimePageFavorite(media);
+        return `
+            <button type="button" class="detail-more-item" role="menuitem" onclick="openAnimeSourcePicker(${ctaInfo(model).ep || model.target || 1})" title="Voir tous les torrents et choisir manuellement">
+                📋 Choisir la source
+            </button>
+            <button type="button" class="detail-more-item" role="menuitemcheckbox" aria-checked="${isFav}" onclick="toggleAnimePageFavorite()">
+                ${isFav ? '💔 Retirer des favoris' : '🤍 Ajouter aux favoris'}
+            </button>
+            ${typeof renderAutoDownloadToggle === 'function' ? renderAutoDownloadToggle(media) : ''}
+            <div class="detail-more-sep" role="separator"></div>
+            ${animeTrailerEmbedUrl(media) ? `
+            <button type="button" class="detail-more-item" role="menuitem" onclick="openAnimeTrailer()">
+                ▶ Bande-annonce
+            </button>` : ''}
+            <a class="detail-more-item" role="menuitem" href="https://anilist.co/anime/${Number(media.id)}" target="_blank" rel="noopener">
+                ↗ Fiche AniList
+            </a>`;
+    }
+
+    // Favori et téléchargement auto se règlent dans le menu : leur état reste visible sur la fiche
+    function renderAnimeStatePills(media) {
+        const auto = typeof isAutoDownloadOn === 'function' && isAutoDownloadOn(media);
+        return (isAnimePageFavorite(media) ? '<span class="anime-state-pill anime-state-fav">❤️ Favori</span>' : '')
+            + (auto ? '<span class="anime-state-pill anime-state-auto">🤖 Téléchargement auto</span>' : '');
+    }
+
+    function refreshAnimeStatePills() {
+        const el = document.getElementById('animeStatePills');
+        if (el && animePageState.media) el.innerHTML = renderAnimeStatePills(animePageState.media);
+    }
+
     function renderAnimePage() {
         const container = document.getElementById('animeView');
         const media = animePageState.media;
@@ -937,19 +973,18 @@
         const banner = media.bannerImage || media.coverImage?.extraLarge || '';
         const synopsis = stripDescription(media.description);
         const cta = ctaInfo(model);
-        const isFav = isAnimePageFavorite(media);
         const seasonLabel = media.season && media.seasonYear ? `${SEASON_LABELS[media.season] || ''} ${media.seasonYear}` : (media.seasonYear || '');
         const epCountLabel = model.total ? `${model.total} ép.` : (media.status === 'RELEASING' ? `${model.aired} ép. diffusés` : '');
         const typeSel = document.getElementById('searchType');
         const typeOptions = typeSel ? Array.from(typeSel.options).map(o =>
             `<option value="${escapeHtml(o.value)}" ${o.value === typeSel.value ? 'selected' : ''}>${escapeHtml(o.textContent)}</option>`).join('') : '';
         const studios = animeStudioNames(media);
-        const hasTrailer = !!animeTrailerEmbedUrl(media);
         const progressLabel = model.progress > 0 ? `<span class="anime-progress-pill">AniList : ${model.progress}${model.total ? ' / ' + model.total : ''}</span>` : '';
 
         // Couleur de l'affiche (AniList) pour toute la fiche : boutons, halo, tuiles (réglable dans Paramètres)
         const accentStyle = typeof animeAccentStyle === 'function' ? animeAccentStyle(media.coverImage?.color) : '';
 
+        const moreBtnFocused = document.activeElement?.id === 'animeMoreBtn'; // choix fait dans le menu « Plus »
         container.innerHTML = `
             <div class="anime-page" style="${escapeHtml(accentStyle)}">
                 <div class="anime-hero" style="${banner ? `--anime-banner: url('${escapeHtml(banner)}');` : ''}">
@@ -969,6 +1004,7 @@
                                 ${media.averageScore ? `<span class="detail-badge badge-rating-detail">⭐ ${(media.averageScore / 10).toFixed(1)}</span>` : ''}
                                 ${media.status ? `<span class="detail-badge anime-status-${String(media.status).toLowerCase()}">${escapeHtml(STATUS_LABELS[media.status] || media.status)}</span>` : ''}
                                 ${progressLabel}
+                                <span class="anime-state-pills" id="animeStatePills">${renderAnimeStatePills(media)}</span>
                             </div>
                             ${(media.genres || []).length ? `<div class="anime-genres">${media.genres.slice(0, 6).map(g => `<span>${escapeHtml(g)}</span>`).join('')}</div>` : ''}
                             ${synopsis ? `
@@ -981,21 +1017,15 @@
                                     ${cta.sub ? `<small>${escapeHtml(cta.sub)}</small>` : ''}
                                     ${cta.airingAt ? `<small>dans <span class="airing-countdown-text" data-airing-at="${Number(cta.airingAt)}">${formatAiringCountdown(cta.airingAt * 1000 - Date.now())}</span></small>` : ''}
                                 </button>
-                                <button type="button" class="btn-secondary" onclick="openAnimeSourcePicker(${cta.ep || model.target || 1})" title="Voir tous les torrents et choisir manuellement">
-                                    📋 Choisir la source
-                                </button>
-                                <button type="button" class="btn-favorite-toggle ${isFav ? 'active' : ''}" onclick="toggleAnimePageFavorite()" aria-pressed="${isFav}">
-                                    ${isFav ? '❤️ Dans mes favoris' : '🤍 Favori'}
-                                </button>
-                                ${hasTrailer ? `<button type="button" class="btn-secondary btn-anime-trailer" onclick="openAnimeTrailer()">▶ Bande-annonce</button>` : ''}
-                                <a class="btn-secondary btn-anime-anilist" href="https://anilist.co/anime/${Number(media.id)}" target="_blank" rel="noopener" title="Ouvrir la fiche de cet anime sur AniList">
-                                    ↗ Fiche AniList
-                                </a>
-                                ${typeof renderAutoDownloadToggle === 'function' ? renderAutoDownloadToggle(media) : ''}
                                 <label class="anime-lang-select">
                                     <span class="visually-hidden">Langue des sources</span>
                                     <select onchange="onAnimePageLanguageChange(this.value)" title="Langue des sources Nyaa">${typeOptions}</select>
                                 </label>
+                                <button type="button" id="animeMoreBtn" class="btn-secondary btn-detail-more" onclick="toggleAnimeMoreMenu(event)"
+                                    aria-haspopup="menu" aria-expanded="${typeof isAnimeMoreMenuOpen === 'function' && isAnimeMoreMenuOpen()}" aria-controls="animeMoreMenu"
+                                    title="Choisir la source, favori, bande-annonce, AniList…">
+                                    <span aria-hidden="true">⋯</span> Plus
+                                </button>
                             </div>
                             ${renderAnimeListPanel(media)}
                             <div id="animeSourceStatus" class="anime-source-status" role="status" aria-live="polite"></div>
@@ -1022,6 +1052,7 @@
                 ${renderRecommendations(media)}
             </div>`;
 
+        if (moreBtnFocused) document.getElementById('animeMoreBtn')?.focus({ preventScroll: true });
         renderAnimeSourceStatus();
         if (typeof startAiringCountdownTicker === 'function') startAiringCountdownTicker();
     }
@@ -1601,6 +1632,8 @@
     window.onAnimePageLanguageChange = onAnimePageLanguageChange;
     window.refreshAnimePageSources = refreshAnimePageSources;
     window.toggleAnimePageFavorite = toggleAnimePageFavorite;
+    window.renderAnimeMoreItems = renderAnimeMoreItems;
+    window.refreshAnimeStatePills = refreshAnimeStatePills;
     window.renderSearchAnimeMatches = renderSearchAnimeMatches;
     window.pickTorrentForEpisode = pickTorrentForEpisode;
     window.pickRecommendations = pickRecommendations;

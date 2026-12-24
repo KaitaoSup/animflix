@@ -636,7 +636,7 @@
       </div>
   </div>
 
-  <!-- MENU « PLUS » DE LA FICHE ÉPISODE (hors des conteneurs à overflow : positionné en fixed par search.js) -->
+  <!-- MENU « PLUS » DE LA FICHE ÉPISODE (hors des conteneurs à overflow : positionné en fixed par more-menu.js) -->
   <div id="detailMoreMenu" class="detail-more-menu" role="menu" aria-labelledby="detailMoreBtn" hidden>
       <button id="detailDownloadBtn" type="button" class="detail-more-item" role="menuitem" onclick="downloadCurrentEpisode()" title="Télécharger le fichier vidéo original sur votre appareil (Mode Hors-Ligne)">
           📥 Télécharger sur cet appareil
@@ -665,6 +665,9 @@
           🚫 Signaler une source cassée
       </button>
   </div>
+
+  <!-- MENU « PLUS » DE LA FICHE ANIME : entrées dessinées à l'ouverture par anilist/anime-page.js -->
+  <div id="animeMoreMenu" class="detail-more-menu" role="menu" aria-labelledby="animeMoreBtn" hidden></div>
 
   <!-- MODAL DE CONNEXION / INSCRIPTION ANIMFLIX -->
   <div id="animflixAuthModal" class="anilist-modal-overlay" onclick="if(event.target === this) closeAnimflixAuthModal()">
@@ -1220,6 +1223,7 @@
   <script src="/js/sync.js?v={{ASSET_VERSION}}"></script>
   <script src="/js/notifications.js?v={{ASSET_VERSION}}"></script>
   <script src="/js/release-prefs.js?v={{ASSET_VERSION}}"></script>
+  <script src="/js/more-menu.js?v={{ASSET_VERSION}}"></script>
   <script src="/js/search.js?v={{ASSET_VERSION}}"></script>
   <script src="/js/anilist/core.js?v={{ASSET_VERSION}}"></script>
   <script src="/js/anilist/discover.js?v={{ASSET_VERSION}}"></script>

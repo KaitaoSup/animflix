@@ -204,9 +204,9 @@
                 .filter(el => isElementVisible(el) && !el.disabled);
         }
 
-        // Menu « Plus » de la fiche épisode : seules ses entrées sont navigables
-        const moreMenu = document.getElementById('detailMoreMenu');
-        if (moreMenu && !moreMenu.hidden) {
+        // Menu « Plus » de la fiche épisode ou de la fiche anime : seules ses entrées sont navigables
+        const moreMenu = document.querySelector('.detail-more-menu:not([hidden])');
+        if (moreMenu) {
             return Array.from(moreMenu.querySelectorAll('.detail-more-item')).filter(el => isElementVisible(el));
         }
 
@@ -350,7 +350,9 @@
         if (focusables.length === 0) return;
 
         if (!currentFocusedElement || !isElementVisible(currentFocusedElement) || !document.contains(currentFocusedElement)) {
-            focusInitialElement();
+            // Élément disparu (menu refermé, fiche redessinée) : repartir du focus natif s'il est utilisable
+            if (focusables.includes(document.activeElement)) setTvFocus(document.activeElement);
+            else focusInitialElement();
             return;
         }
 
@@ -471,6 +473,11 @@
         // Menu « Plus » de la fiche épisode
         if (typeof isDetailMoreMenuOpen === 'function' && isDetailMoreMenuOpen()) {
             closeDetailMoreMenu(true);
+            return true;
+        }
+        // … et de la fiche anime
+        if (typeof isAnimeMoreMenuOpen === 'function' && isAnimeMoreMenuOpen()) {
+            closeAnimeMoreMenu(true);
             return true;
         }
 

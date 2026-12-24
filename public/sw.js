@@ -55,6 +55,7 @@ const PRECACHE_ASSETS = [
   '/js/sync.js',
   '/js/notifications.js',
   '/js/release-prefs.js',
+  '/js/more-menu.js',
   '/js/search.js',
   '/js/anilist/core.js',
   '/js/anilist/discover.js',

@@ -117,6 +117,10 @@
             closeDetailMoreMenu(true);
             return;
         }
+        if (typeof isAnimeMoreMenuOpen === 'function' && isAnimeMoreMenuOpen()) {
+            closeAnimeMoreMenu(true);
+            return;
+        }
         const castModal = document.getElementById('castModal');
         if (castModal && castModal.style.display === 'flex') {
             closeCastModal();

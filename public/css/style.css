@@ -545,7 +545,7 @@
             font-size: var(--fs-sm);
         }
 
-        /* MENU « PLUS » DE LA FICHE ÉPISODE (positionné en fixed par search.js) */
+        /* MENU « PLUS » DE LA FICHE ÉPISODE ET DE LA FICHE ANIME (positionné en fixed par more-menu.js) */
         .btn-go-player {
             background: var(--primary);
             border-color: var(--primary);
@@ -584,6 +584,7 @@
             border: none;
             border-radius: var(--radius-sm);
             color: var(--text-soft);
+            font-family: inherit; /* boutons et liens dans la même police */
             font-size: var(--fs-sm);
             font-weight: 500;
             text-align: left;
@@ -873,14 +874,8 @@
         .btn-favorite-toggle.active:hover {
             background: rgba(255, 71, 87, 0.25);
         }
-        /* Téléchargement automatique (fiche anime) : vert quand il est activé */
-        .btn-auto-download:hover { border-color: var(--accent-green); }
-        .btn-auto-download.active {
-            background: rgba(70, 211, 105, 0.14);
-            border-color: var(--accent-green);
-            color: var(--accent-green);
-        }
-        .btn-auto-download.active:hover { background: rgba(70, 211, 105, 0.22); }
+        /* Téléchargement automatique (menu « Plus » de la fiche anime) : vert quand il est activé */
+        .btn-auto-download.active { color: var(--accent-green); }
         .btn-auto-download[aria-busy="true"] { opacity: 0.6; cursor: progress; }
 
         .btn-detail-resume {

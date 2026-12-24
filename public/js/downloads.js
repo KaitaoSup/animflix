@@ -385,14 +385,20 @@ function renderAutoDownloadToggle(media) {
     const on = !!st?.enabled;
     const busy = !st || st.loading;
     return `
-        <button type="button" id="autoDownloadToggle" class="btn-favorite-toggle btn-auto-download ${on ? 'active' : ''}"
-            onclick="toggleAutoDownload()" aria-pressed="${on}" ${busy ? 'aria-busy="true"' : ''}
+        <button type="button" id="autoDownloadToggle" class="detail-more-item btn-auto-download ${on ? 'active' : ''}" role="menuitemcheckbox"
+            onclick="toggleAutoDownload()" aria-checked="${on}" ${busy ? 'aria-busy="true"' : ''}
             title="Garder automatiquement chaque nouvel épisode sur le serveur dès qu'une source sort">
             ${on ? '🤖 Téléchargement auto activé' : '🤖 Télécharger automatiquement'}
         </button>`;
 }
 
+function isAutoDownloadOn(media) {
+    return canAutoDownloadMedia(media) && !!autoDownloadState.get(media.id)?.enabled;
+}
+
+// Le bouton n'existe que menu « Plus » ouvert ; la pastille de la fiche, elle, est toujours là
 function refreshAutoDownloadToggle(media) {
+    if (typeof refreshAnimeStatePills === 'function') refreshAnimeStatePills();
     const btn = document.getElementById('autoDownloadToggle');
     if (!btn) return;
     const hadFocus = document.activeElement === btn;
@@ -456,5 +462,6 @@ async function toggleAutoDownload() {
 }
 
 window.renderAutoDownloadToggle = renderAutoDownloadToggle;
+window.isAutoDownloadOn = isAutoDownloadOn;
 window.loadAutoDownloadState = loadAutoDownloadState;
 window.toggleAutoDownload = toggleAutoDownload;
