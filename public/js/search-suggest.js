@@ -4,7 +4,7 @@
 //
 // Pendant la saisie, une liste de fiches AniList s'ouvre sous la barre du haut.
 // Clic ou Entrée sur une suggestion : ouvre la fiche anime. Entrée sans suggestion
-// sélectionnée : recherche de torrents habituelle. La liste vit dans <body> en
+// sélectionnée : toutes les fiches correspondantes. Dernière ligne : liste brute des torrents. La liste vit dans <body> en
 // position fixe, car la barre de recherche mobile coupe ce qui déborde (overflow: hidden).
 
 (function initSearchSuggest() {
@@ -180,8 +180,8 @@
         if (media) {
             input.blur();
             if (typeof openAnimePage === 'function') openAnimePage(media.id);
-        } else if (typeof handleSearchClick === 'function') {
-            handleSearchClick();
+        } else if (typeof searchTorrents === 'function') {
+            searchTorrents(input.value.trim());
         }
     }
 
@@ -205,11 +205,11 @@
             setActive(activeIndex + (e.key === 'ArrowDown' ? 1 : -1));
         } else if (e.key === 'Enter') {
             if (isOpen() && activeIndex >= 0) {
-                // Empêche aussi le onkeypress du champ (recherche de torrents)
+                // Empêche aussi le onkeypress du champ (page de résultats)
                 e.preventDefault();
                 choose(activeIndex);
             } else {
-                close(); // la recherche de torrents part via le onkeypress du champ
+                close(); // la page de résultats s'ouvre via le onkeypress du champ
             }
         } else if (e.key === 'Escape' && isOpen()) {
             e.preventDefault();
@@ -231,7 +231,7 @@
     });
 
     input.addEventListener('blur', () => close());
-    // Bouton « Chercher » et choix de la langue : la recherche de torrents prend le relais
+    // Bouton « Chercher » et choix de la langue : la liste n'a plus lieu d'être
     box.querySelectorAll('button, select').forEach(el => el.addEventListener('pointerdown', () => close()));
     window.addEventListener('resize', () => { if (isOpen()) position(); });
     window.addEventListener('scroll', () => { if (isOpen()) position(); }, { passive: true });

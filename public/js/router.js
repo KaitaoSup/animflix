@@ -66,10 +66,11 @@
         return (!tab || tab === 'home') ? '/' : '/' + tab;
     }
 
-    function searchPath(q, type) {
+    function searchPath(q, type, view) {
         const params = new URLSearchParams();
         if (q) params.set('q', q);
         if (type && type !== 'vostfr') params.set('type', type);
+        if (view === 'torrents') params.set('view', view); // par défaut : fiches anime
         return '/search' + (params.toString() ? '?' + params.toString() : '');
     }
 
@@ -225,6 +226,7 @@
                 if (typeof switchHomeTab === 'function') switchHomeTab(route.tab, { syncUrl: false });
             } else if (route.name === 'search') {
                 const q = (route.query.q || '').trim();
+                const torrents = route.query.view === 'torrents';
                 const type = route.query.type || 'vostfr';
                 if (!q) {
                     if (typeof showHomeScreen === 'function') showHomeScreen({ syncUrl: false });
@@ -232,11 +234,16 @@
                     const input = document.getElementById('searchInput');
                     if (input) input.value = q;
                     const typeSel = document.getElementById('searchType');
-                    if (typeSel) typeSel.value = type;
-                    const routeKey = searchPath(q, type);
-                    if (window._renderedSearchRoute === routeKey && (window._currentRawTorrents || []).length > 0) {
-                        // Résultats encore en mémoire : simple ré-affichage, pas de nouvelle requête Nyaa
+                    if (typeSel && torrents) typeSel.value = type;
+                    const routeKey = torrents ? searchPath(q, type, 'torrents') : searchPath(q);
+                    if (window._renderedSearchRoute === routeKey) {
+                        // Résultats encore affichés dans #results : simple ré-affichage, pas de nouvelle requête
                         if (typeof showCatalogSubView === 'function') showCatalogSubView('search');
+                        const filterBar = document.getElementById('searchFilterBar');
+                        if (filterBar && torrents) filterBar.style.display = 'flex'; // masquée en quittant la recherche
+                        window._lastSearchRoute = routeKey;
+                    } else if (!torrents) {
+                        if (typeof searchAnimeSheets === 'function') searchAnimeSheets(q);
                     } else if (typeof executeSearchForAnime === 'function') {
                         const target = (typeof currentTargetNextEpisode !== 'undefined') ? currentTargetNextEpisode : null;
                         const keepTarget = target && [target.searchTitle, target.animeName, target.english, target.romaji]

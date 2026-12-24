@@ -60,7 +60,7 @@ Application web complète et moderne de streaming d'animes en direct à partir d
 - **« Si vous avez aimé… »** : jusqu'à 10 recommandations AniList les mieux notées par la communauté (hors saisons de la même série, animes à venir et 18+ sauf préférence contraire), avec l'état dans votre liste AniList (✓ Vu, ▶ En cours, 🔖 Prévu).
 - **« 📋 Choisir la source »** : accès à la liste complète des torrents pour choisir manuellement.
 - **Studio, personnages et bande-annonce** : studio principal dans les badges, personnages principaux et secondaires avec leur doubleur japonais, bouton **▶ Bande-annonce** (YouTube sans cookies ou Dailymotion, fermée automatiquement en quittant la page).
-- **Recherche texte** : les fiches AniList correspondantes sont proposées au-dessus des résultats Nyaa.
+- **Recherche texte** : affiche d'abord les fiches AniList correspondantes ; la liste brute des torrents Nyaa est à un clic (« Torrents »).
 
 ### 🔗 3. Navigation par URL
 - Chaque vue possède son adresse, partageable et compatible avec le rafraîchissement (F5) :
@@ -295,6 +295,7 @@ ServeurAnimeTorr/
 │   │   ├── sync.js           # Synchro multi-appareils (historique, reprise, favoris, profils) si connecté
 │   │   ├── release-prefs.js  # Groupes de release / résolution préférés (tri « Mes préférences »)
 │   │   ├── search.js         # Recherche Nyaa, filtrage & tri, analyse des packs d'épisodes
+│   │   ├── anime-search.js   # Recherche texte : fiches anime, bascule vers les torrents
 │   │   ├── anilist/          # Session & GraphQL, Découverte, Planning, Accueil, liste En cours, suivi,
 │   │   │                     # fiche anime (anime-page.js : épisodes, choix automatique du torrent)
 │   │   ├── router.js         # Routes dans le hash (#/anime/…, #/watch/…), précédent/suivant, F5
@@ -422,10 +423,10 @@ npm start
    - Cliquez sur une carte pour ouvrir la **fiche de l'anime**.
 3. **Fiche Anime** :
    - Le gros bouton lance l'épisode à reprendre ou le suivant ; un clic sur une tuile lance cet épisode.
-   - Le meilleur torrent est choisi selon vos préférences de release ; **📋 Choisir la source** affiche la liste complète.
+   - Le meilleur torrent est choisi selon vos préférences de release ; **⋯ Plus → Choisir la source** affiche la liste complète.
    - Copiez l'URL pour partager la fiche, ou utilisez le bouton Précédent du navigateur pour revenir en arrière.
 4. **Recherche & Filtres** :
-   - Saisissez le nom d'un anime : les fiches AniList correspondantes apparaissent au-dessus des torrents.
+   - Saisissez le nom d'un anime : les fiches AniList correspondantes s'affichent. L'onglet **Torrents** donne la liste brute.
    - Filtrez par langue (VOSTFR, VF, Multi-Sub, VOSTA) et affinez avec les chips de résolution (`1080p`, `720p`, `Packs`).
 5. **Lecture & Gestion d'Épisodes** :
    - Choisissez le mode de lecture (Direct ou Transcodage).

@@ -462,10 +462,10 @@
     /* ---------------------------------------------------------------------
        RÉSULTATS DE RECHERCHE (TORRENTS) : liste compacte
        --------------------------------------------------------------------- */
-    .search-anime-matches { margin: 0 calc(-1 * var(--m-gutter)) 16px; }
-    .search-anime-matches-label { padding: 0 var(--m-gutter); }
-    .search-anime-matches-row { padding: 0 var(--m-gutter) 4px; scrollbar-width: none; }
-    .search-anime-match { max-width: 260px; }
+    .search-header { margin-bottom: 14px; }
+    .search-header-title { font-size: var(--fs-lg); }
+    .search-view-switch { width: 100%; }
+    .search-view-switch .filter-chip { flex: 1; min-height: 40px; justify-content: center; text-align: center; }
 
     .search-filter-bar { padding: 10px 12px; margin-bottom: 14px; gap: 8px; }
     .search-filter-left { gap: 8px; width: 100%; }

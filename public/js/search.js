@@ -372,58 +372,9 @@
         showToast("Mode de lecture mis à jour : " + modeLabel);
     }
 
-    function handleSearchClick() {
-        // Si l'utilisateur est sur la page de détail, revenir au catalogue pour afficher les nouveaux résultats
-        const detailView = document.getElementById('detailView');
-        if (detailView && detailView.style.display === 'block') {
-            closeDetailView({ navigate: false });
-        }
-        const query = document.getElementById('searchInput').value.trim();
-        if (!query) {
-            // Changement de langue depuis la barre du haut sur une fiche anime : on recharge ses sources
-            const animeView = document.getElementById('animeView');
-            if (animeView && animeView.style.display !== 'none' && typeof refreshAnimePageSources === 'function') {
-                refreshAnimePageSources();
-                return;
-            }
-            showHomeScreen();
-            return;
-        }
-        if (currentTargetNextEpisode && (
-            (currentTargetNextEpisode.animeName && currentTargetNextEpisode.animeName.toLowerCase().includes(query.toLowerCase())) ||
-            (currentTargetNextEpisode.english && currentTargetNextEpisode.english.toLowerCase().includes(query.toLowerCase())) ||
-            (currentTargetNextEpisode.romaji && currentTargetNextEpisode.romaji.toLowerCase().includes(query.toLowerCase())) ||
-            (currentTargetNextEpisode.userPreferred && currentTargetNextEpisode.userPreferred.toLowerCase().includes(query.toLowerCase())) ||
-            (currentTargetNextEpisode.searchTitle && currentTargetNextEpisode.searchTitle.toLowerCase().includes(query.toLowerCase()))
-        )) {
-            executeSearchForAnime(query, currentTargetNextEpisode);
-        } else {
-            currentTargetNextEpisode = null;
-            executeSearchForAnime(query, null);
-        }
-    }
-
     // Le bouton précédent du navigateur est géré par le routeur (router.js)
 
     // --- RECHERCHE SUR NYAA & CIBLAGE D'ÉPISODE ---
-    async function searchNyaa() {
-        const query = document.getElementById('searchInput').value.trim();
-        if (!query) {
-            showHomeScreen();
-            return;
-        }
-        if (currentTargetNextEpisode && !(
-            (currentTargetNextEpisode.animeName && currentTargetNextEpisode.animeName.toLowerCase().includes(query.toLowerCase())) ||
-            (currentTargetNextEpisode.english && currentTargetNextEpisode.english.toLowerCase().includes(query.toLowerCase())) ||
-            (currentTargetNextEpisode.romaji && currentTargetNextEpisode.romaji.toLowerCase().includes(query.toLowerCase())) ||
-            (currentTargetNextEpisode.userPreferred && currentTargetNextEpisode.userPreferred.toLowerCase().includes(query.toLowerCase())) ||
-            (currentTargetNextEpisode.searchTitle && currentTargetNextEpisode.searchTitle.toLowerCase().includes(query.toLowerCase()))
-        )) {
-            currentTargetNextEpisode = null;
-        }
-        executeSearchForAnime(query, currentTargetNextEpisode);
-    }
-
     function playTargetEpisodeDirectly() {
         if (window._currentExactMatchTorrent) {
             openAnimeDetail(window._currentExactMatchTorrent);
@@ -695,6 +646,7 @@
         const filterBar = document.getElementById('searchFilterBar');
         const resultsDiv = document.getElementById('results');
 
+        const requestId = nextSearchRequest();
         const isAutoPlay = !!(targetInfo && targetInfo.autoPlayDirect);
         const detailOpen = typeof AppRouter !== 'undefined' && AppRouter.isDetailOpen();
         if (typeof showCatalogSubView === 'function' && !detailOpen) {
@@ -712,22 +664,21 @@
         const animeDisplayName = targetInfo ? targetInfo.animeName : searchTitle;
 
         // URL de la recherche (pas pendant un enchaînement automatique : l'URL suivante sera celle du lecteur)
-        const routeKey = (typeof AppRouter !== 'undefined') ? AppRouter.searchPath(searchTitle, type) : null;
+        const routeKey = (typeof AppRouter !== 'undefined') ? AppRouter.searchPath(searchTitle, type, 'torrents') : null;
         window._lastSearchRoute = routeKey;
         window._renderedSearchRoute = null;
+        // Repris si la langue change (onSearchTypeChange), sans relancer un enchaînement automatique
+        window._lastTorrentSearch = {
+            title: searchTitle, route: routeKey,
+            target: isAutoPlay ? { ...targetInfo, autoPlayDirect: false } : targetInfo
+        };
         const syncSearchUrl = () => {
             if (routeKey && typeof AppRouter !== 'undefined' && !AppRouter.isDetailOpen()) AppRouter.sync(routeKey);
         };
         if (!isAutoPlay) syncSearchUrl();
 
-        // Recherche libre : propose aussi les fiches AniList correspondantes
-        const matchesBox = document.getElementById('searchAnimeMatches');
-        if (!targetInfo && typeof renderSearchAnimeMatches === 'function') {
-            renderSearchAnimeMatches(searchTitle);
-        } else if (matchesBox) {
-            matchesBox.style.display = 'none';
-            matchesBox.innerHTML = '';
-        }
+        // Recherche libre : bascule « Fiches anime | Torrents »
+        renderSearchHeader(searchTitle, targetInfo ? null : 'torrents');
 
         // Mise à jour de la bannière de ciblage
         if (targetInfo && targetBanner) {
@@ -806,6 +757,8 @@
                 }
             }
 
+            if (!isCurrentSearch(requestId)) return; // une autre recherche a été lancée entre-temps
+
             // Nyaa ne répond plus mais l'épisode a été préparé (et préchargé) pendant le précédent : on le lance quand même
             if ((!torrents || torrents.length === 0) && targetInfo && targetInfo.autoPlayDirect && targetInfo.preparedTorrent) {
                 showToast(`🚀 Lancement automatique de l'Épisode ${nextEp} !`);
@@ -864,6 +817,7 @@
             renderFilteredSortedResults();
             window._renderedSearchRoute = routeKey;
         } catch (err) { 
+            if (!isCurrentSearch(requestId)) return;
             if (isAutoPlay) syncSearchUrl();
             const filterBar = document.getElementById('searchFilterBar');
             if (filterBar) filterBar.style.display = 'none';
@@ -940,8 +894,6 @@
     window.playTargetEpisodeDirectly = playTargetEpisodeDirectly;
     window.parseSizeToBytes = parseSizeToBytes;
     window.isTorrentPack = isTorrentPack;
-    window.handleSearchClick = handleSearchClick;
-    window.searchNyaa = searchNyaa;
     window.openAnimeDetail = openAnimeDetail;
     window.closeDetailView = closeDetailView;
 

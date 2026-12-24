@@ -1576,54 +1576,6 @@
         renderAnimePage();
     }
 
-    // --- PASSERELLE RECHERCHE TEXTE -> FICHES ANIME ---
-
-    let animeMatchesRequestId = 0;
-    async function renderSearchAnimeMatches(searchTitle) {
-        const box = document.getElementById('searchAnimeMatches');
-        if (!box) return;
-        const requestId = ++animeMatchesRequestId;
-        box.innerHTML = '';
-        box.style.display = 'none';
-        if (!searchTitle || searchTitle.length < 2) return;
-        try {
-            const showAdult = (typeof getShowNsfwPreference === 'function') && getShowNsfwPreference();
-            const query = `
-                query ($search: String) {
-                    Page(page: 1, perPage: 6) {
-                        media(type: ANIME, search: $search, sort: [SEARCH_MATCH, POPULARITY_DESC]${showAdult ? '' : ', isAdult: false'}) {
-                            id format seasonYear episodes
-                            title { english romaji userPreferred }
-                            coverImage { medium large }
-                        }
-                    }
-                }`;
-            const data = await callAnilistGraphQL(query, { search: searchTitle });
-            if (requestId !== animeMatchesRequestId) return;
-            const list = data?.Page?.media || [];
-            if (!list.length) return;
-            box.innerHTML = `
-                <div class="search-anime-matches-label">Fiches anime</div>
-                <div class="search-anime-matches-row">
-                    ${list.map(m => {
-                        const t = m.title?.english || m.title?.userPreferred || m.title?.romaji || 'Anime';
-                        const meta = [FORMAT_LABELS[m.format] || m.format, m.seasonYear, m.episodes ? m.episodes + ' ép.' : null].filter(Boolean).join(' · ');
-                        return `
-                            <button type="button" class="search-anime-match" onclick="openAnimePage(${Number(m.id)})">
-                                <img src="${escapeHtml(m.coverImage?.medium || posterFallback(t))}" alt="" loading="lazy" ${posterOnErrorAttr(t)}>
-                                <span>
-                                    <span class="search-anime-match-title">${escapeHtml(t)}</span>
-                                    <span class="search-anime-match-meta">${escapeHtml(meta)}</span>
-                                </span>
-                            </button>`;
-                    }).join('')}
-                </div>`;
-            box.style.display = 'block';
-        } catch (e) {
-            // AniList indisponible : la recherche Nyaa reste utilisable
-        }
-    }
-
     window.openAnimePage = openAnimePage;
     window.playAnimeEpisode = playAnimeEpisode;
     window.openAnimeSourcePicker = openAnimeSourcePicker;
@@ -1634,7 +1586,6 @@
     window.toggleAnimePageFavorite = toggleAnimePageFavorite;
     window.renderAnimeMoreItems = renderAnimeMoreItems;
     window.refreshAnimeStatePills = refreshAnimeStatePills;
-    window.renderSearchAnimeMatches = renderSearchAnimeMatches;
     window.pickTorrentForEpisode = pickTorrentForEpisode;
     window.pickRecommendations = pickRecommendations;
     window.getCurrentAnimePageMedia = () => animePageState.media;

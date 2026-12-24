@@ -270,7 +270,7 @@
             '.card',
             '.calendar-card',
             '.resume-banner button',
-            '#searchAnimeMatches button',
+            '#results button',
             '#animeView button',
             '#animeView select'
         ];

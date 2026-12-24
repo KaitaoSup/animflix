@@ -239,6 +239,7 @@ describe('Routeur', () => {
     const { router } = loadRouter();
     assert.equal(router.searchPath('Frieren', 'vostfr'), '/search?q=Frieren');
     assert.equal(router.searchPath('Frieren', 'vf'), '/search?q=Frieren&type=vf');
+    assert.equal(router.searchPath('Frieren', 'vf', 'torrents'), '/search?q=Frieren&type=vf&view=torrents');
     assert.equal(router.animePath(12, 4), '/anime/12?ep=4');
     assert.equal(router.homePath('home'), '/');
     assert.equal(router.parse(router.searchPath('JoJo’s & co', 'vf')).query.q, 'JoJo’s & co');

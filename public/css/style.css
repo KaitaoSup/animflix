@@ -1465,29 +1465,15 @@
             .skeleton-block, .ui-dialog { animation: none; }
         }
 
-        /* Fiches AniList proposées au-dessus des torrents d'une recherche libre */
-        .search-anime-matches { margin-bottom: 22px; }
-        .search-anime-matches-label {
-            font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.6px;
-            color: var(--text-faint); margin-bottom: 10px; font-weight: 700;
-        }
-        .search-anime-matches-row {
-            display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px;
-            scrollbar-width: thin;
-        }
-        .search-anime-match {
-            display: flex; align-items: center; gap: 12px; flex: 0 0 auto;
-            max-width: 300px; padding: 8px 14px 8px 8px; text-align: left;
-            background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-lg);
-            font-weight: 600; color: var(--text);
-        }
-        .search-anime-match:hover { background: var(--surface-2); border-color: var(--primary); }
-        .search-anime-match img { width: 42px; height: 60px; object-fit: cover; border-radius: var(--radius-xs); flex-shrink: 0; }
-        .search-anime-match > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-        .search-anime-match-title {
-            font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-        }
-        .search-anime-match-meta { font-size: var(--fs-xs); color: var(--text-muted); font-weight: 500; }
+        /* Recherche texte : fiches anime ou torrents (js/anime-search.js) */
+        .search-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+        .search-header-title { margin: 0; font-size: var(--fs-2xl); overflow-wrap: anywhere; }
+        .search-view-switch { display: flex; gap: 8px; }
+        .anime-sheet-card:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+        .anime-sheet-alt { font-size: var(--fs-xs); color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .anime-sheet-meta { font-size: var(--fs-sm); color: var(--text-muted); }
+        .anime-sheet-list { font-size: var(--fs-xs); font-weight: 700; color: var(--anilist-blue); }
+        .anime-search-empty-hint { display: inline-block; margin: 8px 0 16px; font-size: var(--fs-sm); color: var(--text-faint); }
 
         /* Suggestions de fiches sous la barre de recherche (js/search-suggest.js) */
         .search-suggest {
