@@ -249,8 +249,7 @@ function savePlaybackProgress(force = false) {
     if (!force && (now - lastPlaybackSaveTime < 3500)) return;
     lastPlaybackSaveTime = now;
 
-    const video = document.getElementById('videoPlayer');
-    const effectiveTime = Math.max(0, currentStreamOffset + (video?.currentTime || 0));
+    const effectiveTime = getPlaybackPosition();
     const totalDuration = currentTotalDuration > 0 ? currentTotalDuration : 1440;
 
     // On ne sauvegarde pas les toutes premières secondes pour éviter de polluer l'historique

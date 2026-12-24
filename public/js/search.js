@@ -364,8 +364,7 @@
         if (!currentAnimeItem) return;
         const newMode = document.getElementById('detailStreamMode').value;
         setSessionStreamMode(newMode);
-        const video = document.getElementById('videoPlayer');
-        const curPos = Math.max(0, Math.round(currentStreamOffset + (video?.currentTime || 0)));
+        const curPos = Math.round(getPlaybackPosition());
         const vlcUrl = "http://" + TORR_HOST + ":8090/stream?link=" + encodeURIComponent(currentAnimeItem.lienMagnet) + "&index=" + currentActiveFileIndex + "&play";
         startStreamingInPlayer(currentAnimeItem.lienMagnet, currentAnimeItem.titre, vlcUrl, currentActiveFileIndex, curPos);
         const modeLabel = newMode === 'direct' ? '⚡ Direct (0% CPU)' : (newMode === 'hls' ? '📡 HLS Adaptatif (.m3u8)' : '🔄 Transcodage H.264');

@@ -127,7 +127,7 @@
         if (!video) return;
 
         const totalDur = currentTotalDuration > 0 ? currentTotalDuration : 1440;
-        const currentPos = Math.max(0, Math.min(totalDur, currentStreamOffset + (video.currentTime || 0)));
+        const currentPos = Math.max(0, Math.min(totalDur, getPlaybackPosition()));
 
         try {
             navigator.mediaSession.setPositionState({

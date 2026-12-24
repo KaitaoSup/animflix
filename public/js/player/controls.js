@@ -27,7 +27,7 @@
             ? overrideTime
             : (typeof pendingSeekTarget === 'number'
                 ? pendingSeekTarget
-                : Math.max(0, currentStreamOffset + (video.currentTime || 0)));
+                : getPlaybackPosition());
         const totalDur = currentTotalDuration > 0 ? currentTotalDuration : 1440;
 
         if (!isScrubbing) {
@@ -191,7 +191,7 @@
         if (!video || !currentActiveMagnet) return;
         const currentPos = (typeof pendingSeekTarget === 'number')
             ? pendingSeekTarget
-            : currentStreamOffset + (video.currentTime || 0);
+            : getPlaybackPosition();
         const totalDur = currentTotalDuration > 0 ? currentTotalDuration : 1440;
         const targetPos = Math.max(0, Math.min(totalDur, Math.round(currentPos + deltaSeconds)));
         showToast((deltaSeconds > 0 ? `⏩ +${deltaSeconds}s` : `⏪ ${Math.abs(deltaSeconds)}s`) + ` (${formatTimestamp(targetPos)})`);
@@ -309,8 +309,7 @@
 
     function onAudioChange(val) {
         currentActiveAudioIndex = (val !== '' && val !== null) ? parseInt(val, 10) : null;
-        const video = document.getElementById('videoPlayer');
-        const curPos = Math.round(currentStreamOffset + (video?.currentTime || 0));
+        const curPos = Math.round(getPlaybackPosition());
         showToast("Piste audio modifiée : " + (currentActiveAudioIndex !== null ? 'Piste ' + (currentActiveAudioIndex + 1) : 'Automatique'));
         if (currentActiveMagnet) {
             const currentVlcUrl = "http://" + TORR_HOST + ":8090/stream?link=" + encodeURIComponent(currentActiveMagnet) + "&index=" + currentActiveFileIndex + "&play";

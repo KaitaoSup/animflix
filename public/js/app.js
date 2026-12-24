@@ -16,6 +16,17 @@ let currentSubAbort = null;
 let currentTextTrack = null;
 let currentAnimeItem = null;
 let currentPlaySessionId = null;
+// Vrai entre la demande d'une lecture et l'attache de son flux : la balise vidéo contient encore l'ancien
+let isStreamSwitching = false;
+
+/**
+ * Position réelle dans l'épisode en cours (secondes). Pendant un changement de flux, `video.currentTime` est
+ * encore celui du flux précédent : l'ajouter ferait croire que le nouvel épisode est déjà presque fini.
+ */
+function getPlaybackPosition() {
+    const video = document.getElementById('videoPlayer');
+    return Math.max(0, currentStreamOffset + (isStreamSwitching ? 0 : (video?.currentTime || 0)));
+}
 
 // Nettoyeur intelligent de titre d'anime (identique au backend)
 function cleanAnimeTitle(raw) {

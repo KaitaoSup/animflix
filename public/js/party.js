@@ -63,7 +63,7 @@
         const v = video();
         if (!v) return 0;
         if (typeof pendingSeekTarget === 'number') return pendingSeekTarget;
-        return Math.max(0, (typeof currentStreamOffset === 'number' ? currentStreamOffset : 0) + (v.currentTime || 0));
+        return getPlaybackPosition();
     }
 
     function serverNow() {

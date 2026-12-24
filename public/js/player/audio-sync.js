@@ -11,8 +11,7 @@
 
         if (audioSyncDebounceTimeout) clearTimeout(audioSyncDebounceTimeout);
         audioSyncDebounceTimeout = setTimeout(() => {
-            const video = document.getElementById('videoPlayer');
-            const curPos = Math.max(0, Math.round(currentStreamOffset + (video?.currentTime || 0)));
+            const curPos = Math.round(getPlaybackPosition());
             const currentVlcUrl = "http://" + TORR_HOST + ":8090/stream?link=" + encodeURIComponent(currentActiveMagnet) + "&index=" + currentActiveFileIndex + "&play";
             startStreamingInPlayer(currentActiveMagnet, currentAnimeItem?.titre || 'Anime', currentVlcUrl, currentActiveFileIndex, curPos);
         }, 400);
@@ -26,8 +25,7 @@
         if (!currentActiveMagnet) return;
 
         if (audioSyncDebounceTimeout) clearTimeout(audioSyncDebounceTimeout);
-        const video = document.getElementById('videoPlayer');
-        const curPos = Math.max(0, Math.round(currentStreamOffset + (video?.currentTime || 0)));
+        const curPos = Math.round(getPlaybackPosition());
         const currentVlcUrl = "http://" + TORR_HOST + ":8090/stream?link=" + encodeURIComponent(currentActiveMagnet) + "&index=" + currentActiveFileIndex + "&play";
         startStreamingInPlayer(currentActiveMagnet, currentAnimeItem?.titre || 'Anime', currentVlcUrl, currentActiveFileIndex, curPos);
     }

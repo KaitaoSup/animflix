@@ -101,7 +101,7 @@
         // Position enregistrée AVANT de détacher le flux (currentTime repasse ensuite à 0)
         if (typeof savePlaybackProgress === 'function') savePlaybackProgress(true);
         if (video) {
-            const reached = Math.max(0, currentStreamOffset + (video.currentTime || 0));
+            const reached = getPlaybackPosition();
             video.onended = null;
             video.onerror = null;
             video.onwaiting = null;
@@ -217,6 +217,7 @@
     async function startStreamingInPlayer(magnet, titre, vlcUrl, fileIndex = null, seekSeconds = 0) {
         // Relance différée (saut, synchro audio…) arrivée après la fermeture du lecteur : rien à lire
         if (!magnet) return;
+        isStreamSwitching = true; // jusqu'à l'attache du nouveau flux (voir getPlaybackPosition)
         currentActiveMagnet = magnet;
         if (fileIndex !== null) {
             currentActiveFileIndex = fileIndex;
@@ -431,6 +432,7 @@
 
             video.src = webUrl;
         }
+        isStreamSwitching = false;
 
         setupSubtitles(magnet, type, currentActiveFileIndex, seekSeconds);
 
@@ -538,6 +540,8 @@
         video.onended = async () => {
             // Flux coupé par l'administrateur : pas d'épisode suivant
             if (currentPlaySessionId === playId && await checkStoppedByAdmin(playId)) return;
+            // Épisode suivant déjà lancé (éventuellement pendant l'attente) : ne pas le marquer terminé ni enchaîner encore
+            if (currentPlaySessionId !== playId) return;
             if ('mediaSession' in navigator) {
                 navigator.mediaSession.playbackState = 'none';
             }

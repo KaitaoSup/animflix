@@ -427,7 +427,7 @@
         video.addEventListener('timeupdate', () => {
             if (!hasAutoTrackedCurrentEpisode && currentAnilistMedia && getAnilistToken() && !isCurrentEpisodeUncertain()) {
                 const totalDur = currentTotalDuration > 0 ? currentTotalDuration : 1440;
-                const curTime = (video.currentTime || 0) + currentStreamOffset;
+                const curTime = getPlaybackPosition();
                 if (totalDur > 60) {
                     const percent = (curTime / totalDur) * 100;
                     if (percent >= 85) {
@@ -439,6 +439,7 @@
         });
 
         video.addEventListener('ended', () => {
+            if (isStreamSwitching) return; // fin de l'épisode précédent, le suivant est déjà demandé
             if (!hasAutoTrackedCurrentEpisode && currentAnilistMedia && getAnilistToken() && !isCurrentEpisodeUncertain()) {
                 hasAutoTrackedCurrentEpisode = true;
                 trackCurrentPlayingEpisode(true);
