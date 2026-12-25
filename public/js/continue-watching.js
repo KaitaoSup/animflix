@@ -8,7 +8,9 @@
 //   - dernier épisode terminé   → « Épisode N+1 » : lecture directe (fiche AniList + meilleure source) ;
 //     sans source automatique, on reste sur la fiche, positionnée sur l'épisode ;
 //   - épisode N+1 pas encore sorti → compte à rebours, un clic ouvre la fiche ;
-//   - série terminée (liste AniList « En cours » le sait) → l'anime sort de la rangée.
+//   - série terminée → l'anime sort de la rangée.
+// Nombre d'épisodes et diffusion : liste AniList « En cours », sinon fiche AniList chargée à part et gardée
+// en cache (une série finie quitte « En cours », et un profil sans suivi AniList n'a pas de liste).
 // Regroupement : par ID AniList (correspondance « anilist_map_<nom> » posée à la lecture),
 // sinon par nom + saison. L'onglet Historique reste, lui, la liste détaillée par épisode.
 // « Retirer de Continuer » ne supprime rien de l'historique : l'anime est masqué jusqu'au
@@ -17,6 +19,10 @@
 (function () {
     const CONTINUE_HIDDEN_KEY_PREFIX = 'animflix_continue_hidden';
     const RESUME_MIN_SECONDS = 15;
+    const MEDIA_CACHE_KEY = 'animflix_continue_media_cache';
+    const MEDIA_TTL_MS = 60 * 60 * 1000;
+    const MEDIA_FINISHED_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+    const MEDIA_RETRY_MS = 5 * 60 * 1000;
 
     function normalizeKey(s) {
         return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '');
@@ -38,13 +44,15 @@
     /**
      * Regroupe l'historique par anime, du plus récent au plus ancien.
      * opts.resolveAnilistId(animeName) → id | null ; opts.watching : liste AniList « En cours »
-     * ({ progress, media }) ; opts.hidden : { groupKey: horodatage du masquage }.
+     * ({ progress, media }) ; opts.medias : { id: media } pour les animes hors de cette liste ;
+     * opts.hidden : { groupKey: horodatage du masquage }.
      * Chaque groupe : { key, anilistId, latest, episodeCount, action }, action.type parmi
      * resume | next | upcoming | finished | rewatch.
      */
     function groupContinueWatching(history, opts = {}) {
         const resolveId = typeof opts.resolveAnilistId === 'function' ? opts.resolveAnilistId : () => null;
         const watching = Array.isArray(opts.watching) ? opts.watching : [];
+        const medias = opts.medias || {};
         const hidden = opts.hidden || {};
 
         const sorted = (Array.isArray(history) ? history : [])
@@ -63,7 +71,8 @@
         return Array.from(groups.values())
             .filter(g => !(hidden[g.key] >= (g.latest.updatedAt || 0)))
             .map(g => {
-                const entry = g.anilistId ? watching.find(e => e?.media && Number(e.media.id) === g.anilistId) : null;
+                const entry = (g.anilistId && watching.find(e => e?.media && Number(e.media.id) === g.anilistId))
+                    || entryFromMedia(medias[g.anilistId], g.latest);
                 return {
                     key: g.key,
                     anilistId: g.anilistId,
@@ -72,6 +81,12 @@
                     action: nextActionFor(g.latest, entry)
                 };
             });
+    }
+
+    // Épisode vu au-delà du total de la fiche (numérotation absolue, autre saison) : elle ne dit rien de la suite
+    function entryFromMedia(media, latest) {
+        if (!media || (media.episodes && episodeNumberOf(latest) > media.episodes)) return null;
+        return { media };
     }
 
     function nextActionFor(latest, watchingEntry) {
@@ -129,8 +144,7 @@
     async function resolveAnilistIdForName(animeName) {
         const known = resolveAnilistIdFromMap(animeName);
         if (known) return known;
-        const watching = (typeof anilistWatchingList !== 'undefined' && Array.isArray(anilistWatchingList)) ? anilistWatchingList : [];
-        let id = findWatchingIdByTitle(animeName, watching);
+        let id = findWatchingIdByTitle(animeName, currentWatchingList());
         if (!id && animeName && typeof callAnilistGraphQL === 'function') {
             try {
                 const data = await callAnilistGraphQL('query ($search: String) { Media(search: $search, type: ANIME) { id } }', { search: animeName });
@@ -154,13 +168,77 @@
         }
     }
 
+    // --- FICHES ANILIST DES ANIMES HORS DE LA LISTE « EN COURS » ---
+
+    let mediaCache = null; // { id: { at, media } }
+    let mediaLoading = false;
+    let mediaRetryAt = 0;
+
+    function readMediaCache() {
+        if (!mediaCache) {
+            try { mediaCache = JSON.parse(localStorage.getItem(MEDIA_CACHE_KEY) || '{}') || {}; } catch (e) { mediaCache = {}; }
+        }
+        return mediaCache;
+    }
+
+    function knownMedias() {
+        return Object.fromEntries(Object.entries(readMediaCache()).map(([id, c]) => [id, c?.media]));
+    }
+
+    function isMediaFresh(cached) {
+        if (!cached) return false;
+        const airingAt = cached.media?.nextAiringEpisode?.airingAt;
+        if (airingAt && airingAt * 1000 > cached.at && airingAt * 1000 <= Date.now()) return false; // épisode sorti depuis
+        return Date.now() - cached.at < (cached.media?.status === 'FINISHED' ? MEDIA_FINISHED_TTL_MS : MEDIA_TTL_MS);
+    }
+
+    /** Charge les fiches manquantes des animes dont on propose l'épisode suivant, puis redessine l'accueil si besoin */
+    async function refreshContinueMedias() {
+        if (mediaLoading || Date.now() < mediaRetryAt || typeof callAnilistGraphQL !== 'function') return;
+        const followed = new Set(currentWatchingList().map(e => Number(e?.media?.id)));
+        const cache = readMediaCache();
+        const ids = getContinueWatchingGroups()
+            .filter(g => g.anilistId && (g.action.type === 'next' || g.action.type === 'upcoming'))
+            .map(g => g.anilistId)
+            .filter(id => !followed.has(id) && !isMediaFresh(cache[id]))
+            .slice(0, 50);
+        if (!ids.length) return;
+
+        const actions = () => JSON.stringify(getContinueWatchingGroups().map(g => [g.key, g.action]));
+        const before = actions();
+        mediaLoading = true;
+        try {
+            const data = await callAnilistGraphQL(`query ($ids: [Int]) {
+                Page(perPage: 50) {
+                    media(id_in: $ids, type: ANIME) { id status episodes nextAiringEpisode { episode airingAt } }
+                }
+            }`, { ids });
+            const found = new Map((data?.Page?.media || []).map(m => [Number(m.id), m]));
+            // Fiche introuvable : notée aussi, pour ne pas la redemander à chaque affichage
+            ids.forEach(id => { cache[id] = { at: Date.now(), media: found.get(id) || null }; });
+            try { localStorage.setItem(MEDIA_CACHE_KEY, JSON.stringify(cache)); } catch (e) {}
+        } catch (e) {
+            mediaRetryAt = Date.now() + MEDIA_RETRY_MS;
+            console.warn('[Continuer] Fiches AniList indisponibles :', e.message);
+            return;
+        } finally {
+            mediaLoading = false;
+        }
+        const onHome = typeof getActiveHomeTab !== 'function' || getActiveHomeTab() === 'home';
+        if (onHome && actions() !== before && typeof renderHomeScreen === 'function') renderHomeScreen();
+    }
+
+    function currentWatchingList() {
+        return (typeof anilistWatchingList !== 'undefined' && Array.isArray(anilistWatchingList)) ? anilistWatchingList : [];
+    }
+
     /** Groupes à afficher dans « Continuer » (séries terminées exclues) */
     function getContinueWatchingGroups() {
         const history = typeof getPlaybackHistory === 'function' ? getPlaybackHistory() : [];
-        const watching = (typeof anilistWatchingList !== 'undefined' && Array.isArray(anilistWatchingList)) ? anilistWatchingList : [];
         return groupContinueWatching(history, {
             resolveAnilistId: resolveAnilistIdFromMap,
-            watching,
+            watching: currentWatchingList(),
+            medias: knownMedias(),
             hidden: readHidden()
         }).filter(g => g.action.type !== 'finished');
     }
@@ -195,6 +273,10 @@
             const airing = t.airingAt
                 ? `<span class="continue-card-airing">⏳ Sortie dans <span class="airing-countdown-text" data-airing-at="${Number(t.airingAt)}">${escapeHtml(formatAiringCountdown(t.airingAt * 1000 - Date.now()))}</span></span>`
                 : '';
+            // Épisode récent encore à voir (partage des rangées : js/new-episodes.js)
+            const release = g.newRelease && typeof newReleaseText === 'function'
+                ? `<span class="new-ep-source is-ok">${escapeHtml(newReleaseText(g.newRelease))}</span>`
+                : '';
             return `
                 <div class="card card-history card-continue" role="button" tabindex="0"
                     data-anilist-id="${Number(g.anilistId) || ''}" data-action="${escapeHtml(g.action.type)}"
@@ -217,6 +299,7 @@
                         <span class="card-title" title="${escapeHtml(title)}">${escapeHtml(title)}</span>
                         <div class="continue-card-meta">${escapeHtml(t.status)}${seenLabel ? ` · ${escapeHtml(seenLabel)}` : ''}</div>
                         ${airing}
+                        ${release}
                         <div class="continue-card-ago">${escapeHtml(formatTimeAgo(item.updatedAt))}</div>
                         <div class="card-next-ep-btn-pill continue-card-cta"><span>${escapeHtml(t.cta)}</span></div>
                     </div>
@@ -289,6 +372,7 @@
     window.groupContinueWatching = groupContinueWatching;
     window.findWatchingIdByTitle = findWatchingIdByTitle;
     window.getContinueWatchingGroups = getContinueWatchingGroups;
+    window.refreshContinueMedias = refreshContinueMedias;
     window.renderContinueWatchingCards = renderContinueWatchingCards;
     window.continueWatchingAnime = continueWatchingAnime;
     window.openAnimeEpisodeFromHome = openAnimeEpisodeFromHome;

@@ -117,3 +117,64 @@ describe('Nouveaux épisodes — cartes de l\'accueil (client)', () => {
     assert.equal(build(watching, airings, {}, { nowS }).find(c => c.mediaId === 1).latestEp, 1);
   });
 });
+
+describe('Partage « Continuer » / « Nouveaux épisodes »', () => {
+  const ctx = { window: {} };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync('public/js/new-episodes.js', 'utf8'), ctx);
+  const split = (groups, cards) => JSON.parse(JSON.stringify(ctx.window.splitHomeRows(groups, cards)));
+
+  const DAY = 24 * 3600;
+  const nowS = 1_798_240_762; // 26 déc. 2026
+  const group = (id, action, seenDaysAgo = 0) => ({ key: `al:${id}`, anilistId: id, latest: { updatedAt: (nowS - seenDaysAgo * DAY) * 1000 }, action });
+  const card = (id, nextEp, latestEp, latestDaysAgo, nextDaysAgo = null) => ({
+    mediaId: id, nextEp, latestEp, behind: latestEp - nextEp + 1,
+    latestAiringAt: nowS - latestDaysAgo * DAY,
+    nextEpAiringAt: nextDaysAgo === null ? null : nowS - nextDaysAgo * DAY
+  });
+  const rows = r => ({ cont: r.continueGroups.map(g => g.anilistId), news: r.newCards.map(c => c.mediaId) });
+
+  test('épisode 10 fini ce soir, 11 et 12 déjà sortis → « Continuer », avec le retard indiqué', () => {
+    const r = split([group(1, { type: 'next', ep: 11 })], [card(1, 11, 12, 4)]);
+    assert.deepEqual(rows(r), { cont: [1], news: [] });
+    assert.deepEqual(r.continueGroups[0].newRelease, { latestEp: 12, latestAiringAt: nowS - 4 * DAY, behind: 2 });
+  });
+
+  test('à jour, puis un nouvel épisode sort → « Nouveaux épisodes »', () => {
+    const r = split([group(1, { type: 'next', ep: 12 }, 5)], [card(1, 12, 12, 1, 1)]);
+    assert.deepEqual(rows(r), { cont: [], news: [1] });
+  });
+
+  test('à jour puis absent : la date de l\'épisode suivant (plus de 7 jours) est estimée', () => {
+    // Ép. 12 sorti il y a 1 jour → ép. 11 il y a environ 8 jours
+    assert.deepEqual(rows(split([group(1, { type: 'next', ep: 11 }, 14)], [card(1, 11, 12, 1)])), { cont: [], news: [1] });
+    assert.deepEqual(rows(split([group(1, { type: 'next', ep: 11 }, 7)], [card(1, 11, 12, 1)])), { cont: [1], news: [] });
+  });
+
+  test('épisode récent entamé → une seule carte, la reprise ; ancien épisode revu → les deux', () => {
+    assert.deepEqual(rows(split([group(1, { type: 'resume', ep: 12 })], [card(1, 12, 12, 1, 1)])), { cont: [1], news: [] });
+    assert.deepEqual(rows(split([group(1, { type: 'resume', ep: 3 })], [card(1, 12, 12, 1, 1)])), { cont: [1], news: [1] });
+  });
+
+  test('progression AniList en retard : un épisode déjà vu ici n\'est pas une nouveauté', () => {
+    const r = split([group(1, { type: 'upcoming', ep: 13 })], [card(1, 12, 12, 1, 1)]);
+    assert.deepEqual(rows(r), { cont: [1], news: [] });
+    assert.equal(r.continueGroups[0].newRelease, undefined);
+  });
+
+  test('au-delà de 6 cartes, un anime ne disparaît pas des deux rangées', () => {
+    const range = (n, from) => Array.from({ length: n }, (_, i) => from + i);
+    // 7e nouveauté, non affichée : elle reste dans « Continuer »
+    const cards = range(7, 1).map(id => card(id, 5, 5, 1, 1));
+    assert.deepEqual(rows(split([group(7, { type: 'next', ep: 5 }, 3), group(50, { type: 'next', ep: 2 })], cards)).cont, [50, 7]);
+    // 7e carte de « Continuer », non affichée : elle reste dans « Nouveaux épisodes »
+    const groups = range(7, 1).map(id => group(id, { type: 'next', ep: 11 }));
+    assert.deepEqual(rows(split(groups, [card(7, 11, 12, 4)])).news, [7]);
+  });
+
+  test('sans planning ou sans fiche AniList : « Continuer » est inchangé', () => {
+    const groups = [group(1, { type: 'next', ep: 2 }), group(null, { type: 'next', ep: 3 })];
+    assert.deepEqual(rows(split(groups, [])), { cont: [1, null], news: [] });
+    assert.deepEqual(rows(split(groups, [card(9, 1, 1, 1, 1)])), { cont: [1, null], news: [9] });
+  });
+});

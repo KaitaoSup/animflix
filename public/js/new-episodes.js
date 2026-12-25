@@ -10,7 +10,12 @@
 //     même règle que les notifications (POST /api/episodes/availability), pour l'épisode à regarder
 //     s'il fait partie des sorties récentes (les plus anciens ont normalement déjà leurs sources).
 // Planning et sources sont gardés 10 min (mémoire + localStorage) : l'accueil s'affiche tout de suite,
-// puis la rangée est mise à jour seule (#homeNewEpisodesSection) sans redessiner le reste.
+// puis la rangée et « Continuer » sont mises à jour seules, sans redessiner le reste.
+//
+// Partage avec « Continuer » (js/continue-watching.js) pour un anime présent des deux côtés :
+//   - épisode suivant déjà sorti quand le dernier a été regardé (visionnage en cours) → « Continuer » ;
+//   - épisode suivant sorti depuis (on était à jour, on l'attendait) → « Nouveaux épisodes ».
+// Une carte n'est retirée d'une rangée que si l'autre l'affiche vraiment (6 cartes par rangée).
 
 (function () {
     const LOOKBACK_S = 7 * 24 * 60 * 60;
@@ -18,6 +23,7 @@
     const CACHE_KEY = 'animflix_new_episodes_cache';
     const SECTION_ID = 'homeNewEpisodesSection';
     const MAX_CARDS = 6;
+    const WEEK_S = 7 * 24 * 60 * 60;
     const LANG_LABELS = { vostfr: 'VOSTFR', vf: 'VF', multisub: 'Multi-Sub', sub: 'VOSTA' };
 
     const AIRINGS_QUERY = `
@@ -73,6 +79,57 @@
             });
         });
         return cards.sort((a, b) => b.latestAiringAt - a.latestAiringAt);
+    }
+
+    // --- PARTAGE AVEC « CONTINUER » ---
+
+    /** L'anime est-il en cours de visionnage (carte dans « Continuer ») plutôt qu'une nouveauté attendue ? */
+    function belongsToContinue(group, card) {
+        const { type, ep } = group.action;
+        if (!ep) return false;
+        if (ep > card.latestEp) return true; // dernière sortie déjà vue ici, progression AniList en retard
+        if (type === 'resume') return true;
+        // Sortie de l'épisode suivant : connue si elle date de moins de 7 jours, sinon estimée (un par semaine)
+        const airingAt = ep === card.nextEp && card.nextEpAiringAt
+            ? card.nextEpAiringAt
+            : card.latestAiringAt - (card.latestEp - ep) * WEEK_S;
+        return airingAt * 1000 <= (group.latest.updatedAt || 0);
+    }
+
+    /**
+     * Répartit les animes entre les deux rangées → { continueGroups, newCards } (listes complètes,
+     * chaque rangée affiche ses MAX_CARDS premiers). Un groupe de « Continuer » dont un épisode récent
+     * reste à voir porte newRelease : { latestEp, latestAiringAt, behind }.
+     */
+    function splitHomeRows(groups, cards) {
+        const cardById = new Map((cards || []).map(c => [c.mediaId, c]));
+        const kept = [];      // affichés dans « Continuer »
+        const yielded = [];   // laissés à « Nouveaux épisodes »
+        const claimed = [];   // animes dont « Continuer » remplace la carte « Nouveaux épisodes »
+        (groups || []).forEach(g => {
+            const card = g.anilistId ? cardById.get(g.anilistId) : null;
+            if (!card) { kept.push(g); return; }
+            const { type, ep } = g.action;
+            // Ancien épisode revu alors que la suite attend : la reprise et la nouveauté sont deux choses différentes
+            if (type === 'resume' && (!ep || ep < card.nextEp)) { kept.push(g); return; }
+            if (!belongsToContinue(g, card)) { yielded.push(g); return; }
+            const behind = card.latestEp - ep + 1;
+            kept.push(behind > 0 ? { ...g, newRelease: { latestEp: card.latestEp, latestAiringAt: card.latestAiringAt, behind } } : g);
+            claimed.push(g.anilistId);
+        });
+
+        const shownKept = new Set(kept.slice(0, MAX_CARDS).map(g => g.anilistId));
+        const claimedShown = new Set(claimed.filter(id => shownKept.has(id)));
+        const newCards = (cards || []).filter(c => !claimedShown.has(c.mediaId));
+        const shownNew = new Set(newCards.slice(0, MAX_CARDS).map(c => c.mediaId));
+        // Nouveautés au-delà de la 6e carte : rendues à « Continuer », à la fin pour n'en chasser aucune autre
+        return { continueGroups: [...kept, ...yielded.filter(g => !shownNew.has(g.anilistId))], newCards };
+    }
+
+    /** Contenu actuel des deux rangées de l'accueil */
+    function getHomeRows() {
+        const groups = typeof getContinueWatchingGroups === 'function' ? getContinueWatchingGroups() : [];
+        return splitHomeRows(groups, getNewEpisodeCards());
     }
 
     // --- ÉTAT ET CACHE ---
@@ -202,6 +259,11 @@
         return s.charAt(0).toLowerCase() + s.slice(1);
     }
 
+    // « Ép. 12 sorti il y a 3 h · 2 à voir »
+    function newReleaseText(r) {
+        return `Ép. ${r.latestEp} sorti ${timeAgoFromSeconds(r.latestAiringAt)}${r.behind > 1 ? ` · ${r.behind} à voir` : ''}`;
+    }
+
     function renderNewEpisodeCards(cards) {
         const langLabel = LANG_LABELS[currentLang()] || 'VOSTFR';
         return cards.map(c => {
@@ -209,7 +271,7 @@
             const title = m.title?.english || m.title?.userPreferred || m.title?.romaji || 'Anime';
             const poster = m.coverImage?.extraLarge || m.coverImage?.large || m.coverImage?.medium || posterFallback(title);
             const cta = `▶ Épisode ${c.nextEp}`;
-            const meta = `Ép. ${c.latestEp} sorti ${timeAgoFromSeconds(c.latestAiringAt)}${c.behind > 1 ? ` · ${c.behind} à voir` : ''}`;
+            const meta = newReleaseText(c);
             const source = c.available === true
                 ? `<span class="new-ep-source is-ok">✓ Dispo en ${escapeHtml(langLabel)}</span>`
                 : c.available === false
@@ -258,29 +320,17 @@
     }
 
     /** Section de l'accueil : à insérer dans le dashboard, puis mise à jour seule */
-    function renderNewEpisodesSectionHtml() {
-        return `<div id="${SECTION_ID}">${newEpisodesSectionInnerHtml(getNewEpisodeCards())}</div>`;
+    function renderNewEpisodesSectionHtml(cards = getHomeRows().newCards) {
+        return `<div id="${SECTION_ID}">${newEpisodesSectionInnerHtml(cards)}</div>`;
     }
 
     function renderNewEpisodesSection() {
         const el = document.getElementById(SECTION_ID);
         if (!el) return;
-        const cards = getNewEpisodeCards();
-        const html = newEpisodesSectionInnerHtml(cards);
-        if (el.innerHTML !== html) el.innerHTML = html;
-        dropDuplicateContinueCards(cards);
-    }
-
-    // Même règle que home.js au premier rendu : un anime de cette rangée n'a pas de 2e carte
-    // « Épisode suivant » dans « Continuer » (une reprise en cours y reste)
-    function dropDuplicateContinueCards(cards) {
-        const ids = new Set(cards.map(c => String(c.mediaId)));
-        if (!ids.size) return;
-        document.querySelectorAll('.home-continue-section .card-continue').forEach(card => {
-            if (ids.has(card.dataset.anilistId) && card.dataset.action !== 'resume') card.remove();
-        });
-        const section = document.querySelector('.home-continue-section');
-        if (section && !section.querySelector('.card-continue')) section.remove();
+        const rows = getHomeRows();
+        el.innerHTML = newEpisodesSectionInnerHtml(rows.newCards);
+        // Le planning peut faire passer un anime d'une rangée à l'autre
+        if (typeof updateHomeContinueSection === 'function') updateHomeContinueSection(rows.continueGroups);
     }
 
     function openNewEpisode(mediaId, ep, play) {
@@ -292,7 +342,9 @@
     }
 
     window.buildNewEpisodeCards = buildNewEpisodeCards;
-    window.getNewEpisodeCards = getNewEpisodeCards;
+    window.splitHomeRows = splitHomeRows;
+    window.getHomeRows = getHomeRows;
+    window.newReleaseText = newReleaseText;
     window.refreshNewEpisodes = refreshNewEpisodes;
     window.renderNewEpisodesSectionHtml = renderNewEpisodesSectionHtml;
     window.openNewEpisode = openNewEpisode;

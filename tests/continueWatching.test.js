@@ -57,6 +57,39 @@ describe('« Continuer » : une carte par anime', () => {
     assert.equal(finished.action.type, 'finished');
   });
 
+  test('série finie sortie de la liste « En cours » : la fiche AniList suffit à ne pas proposer d\'épisode en trop', () => {
+    const medias = { 171018: { id: 171018, status: 'FINISHED', episodes: 13, nextAiringEpisode: null } };
+    const action = ep => group([entry('b', 'Dandadan', `Épisode ${ep}`, { completed: true, updatedAt: 1 })], { resolveAnilistId, medias })[0].action;
+    assert.equal(action(13).type, 'finished');
+    assert.deepEqual(action(12), { type: 'next', ep: 13 });
+    // Numérotation absolue : la fiche ne correspond pas, on ne masque rien
+    assert.deepEqual(action(14), { type: 'next', ep: 15 });
+  });
+
+  test('la fiche manquante est chargée une seule fois, puis la carte de la série finie disparaît', async () => {
+    const store = { 'anilist_map_re zero': '108632' };
+    let calls = 0;
+    let renders = 0;
+    const ctx = {
+      window: {},
+      console,
+      localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } },
+      getPlaybackHistory: () => [entry('r13', 'Re ZERO', 'Épisode 13', { completed: true, updatedAt: 1 })],
+      callAnilistGraphQL: async (query, { ids }) => {
+        calls++;
+        return { Page: { media: ids.map(id => ({ id, status: 'FINISHED', episodes: 13, nextAiringEpisode: null })) } };
+      },
+      renderHomeScreen: () => { renders++; }
+    };
+    vm.createContext(ctx);
+    vm.runInContext(fs.readFileSync('public/js/continue-watching.js', 'utf8'), ctx);
+    assert.equal(ctx.window.getContinueWatchingGroups()[0].action.ep, 14);
+    await ctx.window.refreshContinueMedias();
+    assert.equal(ctx.window.getContinueWatchingGroups().length, 0);
+    await ctx.window.refreshContinueMedias();
+    assert.deepEqual([calls, renders], [1, 1]);
+  });
+
   test('sans correspondance AniList : regroupement par nom et saison', () => {
     const groups = group([
       entry('x1', 'Some Show', 'Épisode 1', { completed: true, updatedAt: 1 }),

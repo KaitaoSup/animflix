@@ -734,6 +734,7 @@
         .home-intro-actions { display: flex; gap: 10px; flex-wrap: wrap; }
         .btn-hero-primary .ui-icon, .btn-hero-secondary .ui-icon { width: 17px; height: 17px; }
 
+        #homeContinueSection:empty,
         #homeNewEpisodesSection:empty { display: none; }
 
         .btn-hero-primary {

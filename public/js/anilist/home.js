@@ -1,3 +1,67 @@
+    // --- RANGÉE « CONTINUER » : UNE CARTE PAR ANIME (js/continue-watching.js), SINON APERÇU DE LA LISTE ANILIST ---
+    function homeContinueSectionInnerHtml(continueGroups) {
+        if (continueGroups.length > 0) {
+            const histCount = (typeof getPlaybackHistory === 'function') ? getPlaybackHistory().length : 0;
+            return `
+                <div class="home-section">
+                    <div class="home-section-header">
+                        <div class="home-section-title-wrap">
+                            <h2 class="home-section-title"><span>🕒</span> Continuer</h2>
+                            <span class="home-section-badge">${continueGroups.length} anime${continueGroups.length > 1 ? 's' : ''}</span>
+                        </div>
+                        <button class="home-section-link" onclick="switchHomeTab('history')">
+                            Voir tout l'historique (${histCount}) →
+                        </button>
+                    </div>
+                    <div class="grid home-watching-grid">
+                        ${renderContinueWatchingCards(continueGroups.slice(0, 6))}
+                    </div>
+                </div>
+            `;
+        }
+        if (getAnilistToken() && currentAnilistUser && anilistWatchingList && anilistWatchingList.length > 0) {
+            const userName = currentAnilistUser.name || '';
+            return `
+                <div class="home-section">
+                    <div class="home-section-header">
+                        <div class="home-section-title-wrap">
+                            <h2 class="home-section-title"><span>🍿</span> Vos séries AniList en cours ${userName ? '• ' + escapeHtml(userName) : ''}</h2>
+                            <span class="home-section-badge">${anilistWatchingList.length} animes</span>
+                        </div>
+                        <button class="home-section-link" onclick="switchHomeTab('anilist')">
+                            Voir toute ma liste (${anilistWatchingList.length}) →
+                        </button>
+                    </div>
+                    <div class="grid home-watching-grid">
+                        ${renderWatchingCards(anilistWatchingList.slice(0, 4))}
+                    </div>
+                </div>
+            `;
+        }
+        return '';
+    }
+
+    // Comptes à rebours « Sortie dans… » des cartes Continuer
+    function startContinueCountdowns(continueGroups) {
+        if (continueGroups.some(g => g.action.type === 'upcoming') && typeof startAiringCountdownTicker === 'function') {
+            startAiringCountdownTicker();
+        }
+    }
+
+    // Mise à jour de la rangée seule, quand le planning des nouveaux épisodes arrive. Rien n'est redessiné si
+    // les cartes sont les mêmes (la télécommande garderait sinon le focus sur une carte disparue)
+    let homeContinueSignature = '';
+    const continueSignature = groups => JSON.stringify(groups.map(g => [g.key, g.action, g.newRelease]));
+
+    function updateHomeContinueSection(continueGroups) {
+        const el = document.getElementById('homeContinueSection');
+        const signature = continueSignature(continueGroups);
+        if (!el || signature === homeContinueSignature) return;
+        homeContinueSignature = signature;
+        el.innerHTML = homeContinueSectionInnerHtml(continueGroups);
+        startContinueCountdowns(continueGroups);
+    }
+
     // --- RENDU DU DASHBOARD DE LA PAGE D'ACCUEIL (PAGE PRINCIPALE) ---
     function renderHomeMainDashboardHtml(container) {
         const token = getAnilistToken();
@@ -5,8 +69,6 @@
         const userName = (hasAnilist && currentAnilistUser?.name) ? currentAnilistUser.name : '';
         const userAvatar = (hasAnilist && (currentAnilistUser?.avatar?.medium || currentAnilistUser?.avatar?.large)) || '';
         const anilistCount = (anilistWatchingList && anilistWatchingList.length) ? anilistWatchingList.length : 0;
-        const history = (typeof getPlaybackHistory === 'function') ? getPlaybackHistory() : [];
-        const histCount = history.length;
         // Récupération des données en cache Découverte
         let discoverData = null;
         try {
@@ -34,51 +96,9 @@
             }, 100);
         }
 
-        // Section "Continuer vos visionnages"
-        // Une carte par anime, avec la suite logique (reprise, épisode suivant) : js/continue-watching.js
-        let continueWatchingSectionHtml = '';
-        // Animes déjà dans « Nouveaux épisodes » (js/new-episodes.js) : pas de 2e carte « Épisode suivant » dans Continuer
-        const newEpisodeIds = new Set((typeof getNewEpisodeCards === 'function') ? getNewEpisodeCards().map(c => c.mediaId) : []);
-        const continueGroups = ((typeof getContinueWatchingGroups === 'function') ? getContinueWatchingGroups() : [])
-            .filter(g => !(g.anilistId && newEpisodeIds.has(g.anilistId) && g.action.type !== 'resume'));
-        if (continueGroups.length > 0) {
-            const cardsHtml = renderContinueWatchingCards(continueGroups.slice(0, 6));
-            continueWatchingSectionHtml = `
-                <div class="home-section home-continue-section">
-                    <div class="home-section-header">
-                        <div class="home-section-title-wrap">
-                            <h2 class="home-section-title"><span>🕒</span> Continuer</h2>
-                            <span class="home-section-badge">${continueGroups.length} anime${continueGroups.length > 1 ? 's' : ''}</span>
-                        </div>
-                        <button class="home-section-link" onclick="switchHomeTab('history')">
-                            Voir tout l'historique (${histCount}) →
-                        </button>
-                    </div>
-                    <div class="grid home-watching-grid">
-                        ${cardsHtml}
-                    </div>
-                </div>
-            `;
-        } else if (hasAnilist && anilistWatchingList && anilistWatchingList.length > 0) {
-            const previewItems = anilistWatchingList.slice(0, 4);
-            const cardsHtml = renderWatchingCards(previewItems);
-            continueWatchingSectionHtml = `
-                <div class="home-section">
-                    <div class="home-section-header">
-                        <div class="home-section-title-wrap">
-                            <h2 class="home-section-title"><span>🍿</span> Vos séries AniList en cours ${userName ? '• ' + escapeHtml(userName) : ''}</h2>
-                            <span class="home-section-badge">${anilistCount} animes</span>
-                        </div>
-                        <button class="home-section-link" onclick="switchHomeTab('anilist')">
-                            Voir toute ma liste (${anilistCount}) →
-                        </button>
-                    </div>
-                    <div class="grid home-watching-grid">
-                        ${cardsHtml}
-                    </div>
-                </div>
-            `;
-        }
+        // « Continuer » et « Nouveaux épisodes » : chaque anime dans une seule des deux rangées (js/new-episodes.js)
+        const { continueGroups, newCards } = getHomeRows();
+        homeContinueSignature = continueSignature(continueGroups);
 
         // Section "Tendances du moment" (Top 6)
         let trendingSectionHtml = '';
@@ -161,10 +181,10 @@
                 ${headerHtml}
 
                 <!-- Reprises et épisodes suivants (js/continue-watching.js) -->
-                ${continueWatchingSectionHtml}
+                <div id="homeContinueSection">${homeContinueSectionInnerHtml(continueGroups)}</div>
 
                 <!-- Nouveaux épisodes de la liste AniList « En cours » (js/new-episodes.js) -->
-                ${hasAnilist && typeof renderNewEpisodesSectionHtml === 'function' ? renderNewEpisodesSectionHtml() : ''}
+                ${hasAnilist && typeof renderNewEpisodesSectionHtml === 'function' ? renderNewEpisodesSectionHtml(newCards) : ''}
 
                 <!-- Tendances du moment -->
                 ${trendingSectionHtml}
@@ -172,11 +192,10 @@
         `;
         // Planning et sources des nouveaux épisodes (cache de 10 min, la rangée se met à jour seule)
         if (hasAnilist && typeof refreshNewEpisodes === 'function') refreshNewEpisodes();
+        // Nombre d'épisodes des animes de « Continuer » absents de la liste « En cours » (séries finies)
+        if (typeof refreshContinueMedias === 'function') refreshContinueMedias();
 
-        // Comptes à rebours « Sortie dans… » des cartes Continuer
-        if (continueGroups.some(g => g.action.type === 'upcoming') && typeof startAiringCountdownTicker === 'function') {
-            startAiringCountdownTicker();
-        }
+        startContinueCountdowns(continueGroups);
     }
 
     // Rendu de l'écran d'accueil avec onglets (Accueil, Découverte, AniList, Historique local, Favoris)
