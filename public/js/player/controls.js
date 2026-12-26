@@ -175,8 +175,7 @@
             seekDebounceTimeout = null;
             pendingSeekTarget = null;
             currentStreamOffset = target;
-            const currentVlcUrl = "http://" + TORR_HOST + ":8090/stream?link=" + encodeURIComponent(currentActiveMagnet) + "&index=" + currentActiveFileIndex + "&play";
-            startStreamingInPlayer(currentActiveMagnet, currentAnimeItem?.titre || 'Anime', currentVlcUrl, currentActiveFileIndex, target);
+            startStreamingInPlayer(currentActiveMagnet, currentAnimeItem?.titre || 'Anime', currentActiveFileIndex, target);
         };
 
         if (immediate) {
@@ -312,8 +311,7 @@
         const curPos = Math.round(getPlaybackPosition());
         showToast("Piste audio modifiée : " + (currentActiveAudioIndex !== null ? 'Piste ' + (currentActiveAudioIndex + 1) : 'Automatique'));
         if (currentActiveMagnet) {
-            const currentVlcUrl = "http://" + TORR_HOST + ":8090/stream?link=" + encodeURIComponent(currentActiveMagnet) + "&index=" + currentActiveFileIndex + "&play";
-            startStreamingInPlayer(currentActiveMagnet, currentAnimeItem?.titre || 'Anime', currentVlcUrl, currentActiveFileIndex, curPos);
+            startStreamingInPlayer(currentActiveMagnet, currentAnimeItem?.titre || 'Anime', currentActiveFileIndex, curPos);
         }
     }
 

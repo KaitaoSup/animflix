@@ -34,9 +34,9 @@ function load({ packFiles = files, entry = { progress: 3, status: 'CURRENT' }, h
     try { vm.runInContext(read(f), ctx); } catch (e) { if (e.name !== 'ReferenceError') throw e; }
   }
   Object.assign(ctx, {
-    getAnilistToken: () => 'token', escapeHtml: String, showToast() {}, posterFallback: () => '', openInVlc() {},
+    getAnilistToken: () => 'token', escapeHtml: String, showToast() {}, posterFallback: () => '', openInVlc() {}, ensureMediaToken: async () => null,
     getCurrentStreamMode: () => 'direct', updateFavoriteButtonState() {},
-    startStreamingInPlayer: (m, t, u, index) => { ctx.__magnet = m; vm.runInContext('currentActiveMagnet = __magnet', ctx); streams.push(index); },
+    startStreamingInPlayer: (m, t, index) => { ctx.__magnet = m; vm.runInContext('currentActiveMagnet = __magnet', ctx); streams.push(index); },
     callAnilistGraphQL: async (q, v) => {
       if (!q.includes('SaveMediaListEntry')) return { Media: { id: 108632, episodes: 13, title: {}, mediaListEntry: entry && { ...entry } } };
       saved.push({ progress: v.progress, status: v.status });

@@ -24,6 +24,7 @@ import { createMediaAccessGuard } from './utils/access.js';
 // stats, preload, drop (et clean / status, réservés en plus à l'administrateur).
 export const MEDIA_PATHS = [
   '/play',
+  '/stream',
   '/api/streams',
   '/api/subtitles',
   '/api/fonts',

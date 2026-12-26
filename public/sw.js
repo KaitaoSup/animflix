@@ -150,7 +150,6 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/api/party/') ||
     url.pathname.startsWith('/vendor/jassub/') ||
     url.pathname.endsWith('.wasm') ||
-    url.port === '8090' ||
     req.headers.has('range')
   ) {
     // Laisser passer directement au réseau natif sans toucher aux Range headers

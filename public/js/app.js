@@ -2,7 +2,6 @@
 // --- ANIMFLIX CORE APP (GLOBALS, ROUTING, TOASTS & UTILS) ---
 // =========================================================================
 
-const TORR_HOST = window.location.hostname || '127.0.0.1';
 let streamTimeout = null;
 let currentActiveMagnet = null;
 let currentActiveFileIndex = 1;

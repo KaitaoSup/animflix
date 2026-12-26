@@ -2,8 +2,7 @@ import { Router } from 'express';
 import { spawn } from 'child_process';
 import fs from 'fs';
 import path from 'path';
-import axios from 'axios';
-import { TORRSERVER_LOCAL_URL, HLS_CACHE_DIR, VAAPI_DEVICE, MAX_CONCURRENT_STREAMS, MAX_STREAMS_PER_USER } from '../config/constants.js';
+import { HLS_CACHE_DIR, VAAPI_DEVICE, MAX_CONCURRENT_STREAMS, MAX_STREAMS_PER_USER } from '../config/constants.js';
 import { getTorrentHash } from '../utils/network.js';
 import {
   parseFileIndex,
@@ -40,6 +39,7 @@ import { streamSubtitlesLive } from '../services/subtitlesService.js';
 import { getEmbeddedFonts, resolveFontFile } from '../services/fontsService.js';
 import { getTorrentFiles } from '../services/torrserverService.js';
 import { mediaInputUrl, getDownloadManager } from '../services/downloadService.js';
+import { relayTorrentFile, mediaTypeForFile } from '../services/originalStream.js';
 import { hasMediaAccess, MEDIA_ACCESS_MESSAGE } from '../utils/access.js';
 import { partyStore } from './partyRoutes.js';
 import { mediaTokens } from './authRoutes.js';
@@ -659,8 +659,6 @@ router.get('/api/download', async (req, res) => {
     });
   }
 
-  const torrUrl = `${TORRSERVER_LOCAL_URL}/stream?link=${encodeURIComponent(magnet)}&index=${parsedFileIndex}&play`;
-
   let fileName = title || 'video';
   try {
     const filesInfo = await getTorrentFiles(magnet);
@@ -674,47 +672,35 @@ router.get('/api/download', async (req, res) => {
     fileName += '.mkv';
   }
 
-  const ext = path.extname(fileName).toLowerCase();
-  const contentType = (ext === '.mp4') ? 'video/mp4' : ((ext === '.webm') ? 'video/webm' : 'video/x-matroska');
   const asciiFallback = fileName.replace(/[^\w\.\-\(\)]/g, '_');
+  await relayTorrentFile(req, res, {
+    magnet,
+    fileIndex: parsedFileIndex,
+    headers: {
+      'Content-Type': mediaTypeForFile(fileName),
+      'Content-Disposition': `attachment; filename="${asciiFallback}"; filename*=UTF-8''${encodeURIComponent(fileName)}`
+    }
+  });
+});
 
-  const headers = {};
-  if (req.headers.range) {
-    headers['Range'] = req.headers.range;
-  }
+// --- FICHIER D'ORIGINE POUR UN LECTEUR EXTERNE (VLC, SMART TV, KODI, INFUSE…) ---
+// Le lecteur externe n'a pas le cookie de session : son lien porte le jeton de lecture `mt` (src/utils/access.js)
+router.get('/stream', async (req, res) => {
+  const { magnet } = req.query;
+  if (!magnet) return res.status(400).send("Lien magnet manquant");
+  const fileIndex = parseFileIndex(req.query.fileIndex);
+  res.setHeader('Cache-Control', 'no-store');
 
-  try {
-    const upstream = await axios({
-      method: 'get',
-      url: torrUrl,
-      headers,
-      responseType: 'stream',
-      timeout: 20000
+  // Épisode gardé sur le serveur : fichier local (sendFile gère les plages)
+  const localFile = getDownloadManager()?.localPath(magnet, fileIndex);
+  if (localFile) {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Type', mediaTypeForFile(localFile));
+    return res.sendFile(localFile, { cacheControl: false }, (err) => {
+      if (err && !res.headersSent) res.status(500).send("Fichier local illisible");
     });
-
-    res.status(upstream.status);
-    res.setHeader('Content-Type', contentType);
-    res.setHeader('Content-Disposition', `attachment; filename="${asciiFallback}"; filename*=UTF-8''${encodeURIComponent(fileName)}`);
-    if (upstream.headers['content-length']) {
-      res.setHeader('Content-Length', upstream.headers['content-length']);
-    }
-    if (upstream.headers['content-range']) {
-      res.setHeader('Content-Range', upstream.headers['content-range']);
-    }
-    res.setHeader('Accept-Ranges', 'bytes');
-
-    upstream.data.pipe(res);
-    req.on('close', () => {
-      try {
-        upstream.data.destroy();
-      } catch (e) {}
-    });
-  } catch (err) {
-    console.error("⚠️ Erreur téléchargement hors-ligne:", err.message);
-    if (!res.headersSent) {
-      res.status(502).send("Impossible de récupérer le fichier vidéo depuis TorrServer");
-    }
   }
+  await relayTorrentFile(req, res, { magnet, fileIndex });
 });
 
 export default router;

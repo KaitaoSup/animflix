@@ -214,7 +214,7 @@
     }
 
     // --- LECTEUR VIDÉO ET STREAMING ---
-    async function startStreamingInPlayer(magnet, titre, vlcUrl, fileIndex = null, seekSeconds = 0) {
+    async function startStreamingInPlayer(magnet, titre, fileIndex = null, seekSeconds = 0) {
         // Relance différée (saut, synchro audio…) arrivée après la fermeture du lecteur : rien à lire
         if (!magnet) return;
         isStreamSwitching = true; // jusqu'à l'attache du nouveau flux (voir getPlaybackPosition)
@@ -361,7 +361,7 @@
                     if (data && data.response && [401, 403, 429, 503].includes(data.response.code)) {
                         if (streamTimeout) clearTimeout(streamTimeout);
                         destroyCurrentHlsInstance(false);
-                        handleStreamCapacityError(playId, () => startStreamingInPlayer(magnet, titre, vlcUrl, currentActiveFileIndex, currentStreamOffset))
+                        handleStreamCapacityError(playId, () => startStreamingInPlayer(magnet, titre, currentActiveFileIndex, currentStreamOffset))
                             .then(handled => {
                                 if (!handled && currentPlaySessionId === playId) {
                                     statusText.innerHTML = "⚠️ Le serveur a refusé le flux HLS. Réessayez dans un instant.";
@@ -380,7 +380,7 @@
                         checkStoppedByAdmin(playId).then(stopped => {
                             if (stopped || currentPlaySessionId !== playId) return;
                             console.warn(`📡 Session HLS ${playId} expirée côté serveur : reprise à ${resumeAt}s`);
-                            startStreamingInPlayer(magnet, titre, vlcUrl, currentActiveFileIndex, resumeAt);
+                            startStreamingInPlayer(magnet, titre, currentActiveFileIndex, resumeAt);
                         });
                         return;
                     }
@@ -408,7 +408,7 @@
                 showToast("⚠️ HLS non supporté sur ce navigateur, bascule en Transcodage MP4");
                 const detailSel = document.getElementById('detailStreamMode');
                 if (detailSel) detailSel.value = 'transcode';
-                return startStreamingInPlayer(magnet, titre, vlcUrl, currentActiveFileIndex, seekSeconds);
+                return startStreamingInPlayer(magnet, titre, currentActiveFileIndex, seekSeconds);
             }
         } else {
             let webUrl = '/play?magnet=' + encodeURIComponent(magnet) + 
@@ -568,7 +568,7 @@
         video.onerror = async () => {
             if (streamTimeout) clearTimeout(streamTimeout);
             // Serveur saturé (503) : message clair et nouvel essai, sans basculer de mode de lecture
-            const retry = () => startStreamingInPlayer(magnet, titre, vlcUrl, currentActiveFileIndex, currentStreamOffset);
+            const retry = () => startStreamingInPlayer(magnet, titre, currentActiveFileIndex, currentStreamOffset);
             if (await handleStreamCapacityError(playId, retry)) return;
             if (currentPlaySessionId !== playId) return;
             // Bascule automatique intelligente (Direct -> HLS Adaptatif) si le codec HEVC 10-bit / AV1 n'est pas décodé nativement
@@ -579,7 +579,7 @@
                 // Bascule limitée à ce fichier : le prochain épisode repart du mode choisi
                 if (detailSel) detailSel.value = 'hls';
                 showToast("📡 Codec non supporté en Direct : bascule automatique en HLS Adaptatif...");
-                startStreamingInPlayer(magnet, titre, vlcUrl, currentActiveFileIndex, currentStreamOffset);
+                startStreamingInPlayer(magnet, titre, currentActiveFileIndex, currentStreamOffset);
                 return;
             }
             if (typeof reportSourceOutcome === 'function') reportSourceOutcome('fail', 'unplayable', { magnet, fileIndex: currentActiveFileIndex });

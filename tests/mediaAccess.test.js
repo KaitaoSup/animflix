@@ -161,6 +161,7 @@ describe('Routes protégées (serveur HTTP)', () => {
     const m = encodeURIComponent(MAGNET);
     const routes = [
       ['GET', `/play?magnet=${m}`],
+      ['GET', `/stream?magnet=${m}`],
       ['GET', `/api/streams?magnet=${m}`],
       ['GET', `/api/subtitles?magnet=${m}`],
       ['GET', `/api/fonts?magnet=${m}`],

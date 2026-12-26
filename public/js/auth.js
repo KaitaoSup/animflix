@@ -23,10 +23,17 @@ function getAuthHeaders(extraHeaders = {}) {
 // Valable 12 h côté serveur ; renouvelé ici une heure avant son expiration.
 let animflixMediaToken = null; // { token, expiresAt, userId }
 
+// Jeton déjà en mémoire et encore valable au moins une heure, sinon null
+function cachedMediaToken() {
+    const t = animflixMediaToken;
+    if (!currentAnimflixUser || !t || t.userId !== currentAnimflixUser.id) return null;
+    return t.expiresAt - Date.now() > 60 * 60 * 1000 ? t.token : null;
+}
+
 async function ensureMediaToken() {
     if (!currentAnimflixUser) return null;
-    const t = animflixMediaToken;
-    if (t && t.userId === currentAnimflixUser.id && t.expiresAt - Date.now() > 60 * 60 * 1000) return t.token;
+    const cached = cachedMediaToken();
+    if (cached) return cached;
     try {
         const res = await fetch('/api/auth/media-token', { headers: getAuthHeaders(), credentials: 'include', cache: 'no-store' });
         if (!res.ok) return null;

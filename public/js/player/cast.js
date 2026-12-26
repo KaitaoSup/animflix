@@ -50,8 +50,12 @@
         const appInput = document.getElementById('castLanAppUrlInput');
 
         if (streamInput && currentActiveMagnet) {
-            const lanStreamUrl = `http://${lanHost}:8090/stream?link=${encodeURIComponent(currentActiveMagnet)}&index=${currentActiveFileIndex || 1}&play`;
-            streamInput.value = lanStreamUrl;
+            // La TV n'a pas notre cookie de session : le lien porte le jeton de lecture du compte
+            const token = await ensureMediaToken();
+            streamInput.value = token
+                ? externalStreamUrl(currentActiveMagnet, currentActiveFileIndex, token, `http://${lanHost}:${appPort}`)
+                : '';
+            streamInput.placeholder = token ? '' : 'Connectez-vous à votre compte Animflix pour obtenir le lien';
         }
         if (appInput) {
             appInput.value = `http://${lanHost}:${appPort}`;

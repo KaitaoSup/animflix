@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { HLS_CACHE_DIR } from '../config/constants.js';
 import { logServerError } from '../services/errorLog.js';
-import { toHexInfoHash } from './network.js';
+import { getTorrentHash, toHexInfoHash } from './network.js';
 
 // --- SUIVI ET ISOLATION DES SESSIONS CLIENTS ---
 export const activeClientFfmpegProcesses = new Map(); // key: clientId, value: ChildProcess
@@ -279,6 +279,16 @@ export function listActiveStreams(now = Date.now()) {
   return list.sort((a, b) => b.startedAt - a.startedAt);
 }
 
+// Fichiers d'origine en cours d'envoi (VLC, lecteur de TV, téléchargement) : une entrée par connexion
+const originalStreams = new Set();
+
+/** Signale l'envoi d'un fichier d'origine ; retourne la fonction à appeler quand il se termine */
+export function trackOriginalStream(magnet) {
+  const entry = { hash: getTorrentHash(magnet) };
+  originalStreams.add(entry);
+  return () => { originalStreams.delete(entry); };
+}
+
 /**
  * Torrent lu en ce moment par un AUTRE appareil (hash hexadécimal ou base32, comparés sous la même forme).
  * Sert à ne pas retirer de TorrServer un torrent qu'un autre spectateur regarde encore.
@@ -286,6 +296,8 @@ export function listActiveStreams(now = Date.now()) {
 export function isTorrentStreamedByOthers(hash, exceptClientId = null) {
   if (!hash) return false;
   const target = toHexInfoHash(String(hash).toLowerCase());
+  // VLC ouvert depuis la page qu'on quitte : c'est un autre lecteur, il doit pouvoir continuer
+  for (const s of originalStreams) if (toHexInfoHash(s.hash) === target) return true;
   return listActiveStreams().some(s => s.hash && s.clientId !== exceptClientId && toHexInfoHash(s.hash) === target);
 }
 

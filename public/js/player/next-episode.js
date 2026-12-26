@@ -256,8 +256,7 @@
         currentActiveFileIndex = nextFile.id;
         currentStreamOffset = 0;
         setCurrentEpisode(nextFile.episode);
-        const newVlcUrl = "http://" + TORR_HOST + ":8090/stream?link=" + encodeURIComponent(currentAnimeItem.lienMagnet) + "&index=" + nextFile.id + "&play";
-        updateVlcLinks(newVlcUrl);
+        updateVlcLinks(currentAnimeItem.lienMagnet, nextFile.id);
         showToast(`🎬 Enchaînement : ${nextFile.label}`);
 
         document.querySelectorAll('.btn-pack-ep').forEach(b => {
@@ -265,7 +264,7 @@
             else b.classList.remove('active');
         });
 
-        startStreamingInPlayer(currentAnimeItem.lienMagnet, currentAnimeItem.titre, newVlcUrl, nextFile.id, 0);
+        startStreamingInPlayer(currentAnimeItem.lienMagnet, currentAnimeItem.titre, nextFile.id, 0);
         if (typeof AppRouter !== 'undefined') {
             AppRouter.sync(AppRouter.watchPath(currentAnimeItem.lienMagnet, nextFile.id), { replace: true });
         }

@@ -3,7 +3,7 @@ set -e
 
 # Démarrage de TorrServer en arrière-plan
 echo "🚀 Démarrage du moteur P2P TorrServer sur le port 8090..."
-/app/TorrServer -p 8090 &
+/app/TorrServer -p 8090 --ip 127.0.0.1 &
 TS_PID=$!
 
 # Attendre que TorrServer soit prêt

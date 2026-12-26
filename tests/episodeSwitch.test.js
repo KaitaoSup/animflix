@@ -51,7 +51,7 @@ async function load() {
     popup: () => elements.playerNextEpOverlay?.style.display === 'flex',
     history: () => JSON.parse(store.get('animflix_playback_history') || '[]')
   };
-  ctx.startStreamingInPlayer(MAGNET, 'Anime', '', 1, 0);
+  ctx.startStreamingInPlayer(MAGNET, 'Anime', 1, 0);
   await player.attach();
   return player;
 }

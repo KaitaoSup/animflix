@@ -20,5 +20,7 @@ while [ "$i" -lt 90 ]; do
   sleep 1
 done
 
+# TorrServer n'a pas de mot de passe : il n'écoute que sur cette machine. Animflix relaie les flux
+# (y compris VLC et TV, route /stream) aux comptes connectés. TORRSERVER_BIND=0.0.0.0 pour l'ouvrir au réseau.
 # exec : TorrServer remplace le shell et reçoit directement les signaux de PM2
-exec ./TorrServer-linux-amd64 "$@"
+exec ./TorrServer-linux-amd64 --ip "${TORRSERVER_BIND:-127.0.0.1}" "$@"

@@ -2,31 +2,65 @@
 // --- ANIMFLIX SEARCH & CATALOG (NYAA SEARCH, DETAIL VIEW, PACKS, VLC) ---
 // =========================================================================
 
-    function updateVlcLinks(vlcUrl) {
-        const detailVlcBtn = document.getElementById('detailVlcBtn');
-        if (detailVlcBtn) {
-            detailVlcBtn.href = vlcUrl;
-            detailVlcBtn.onclick = () => openInVlc(vlcUrl);
+    // --- LIEN POUR LECTEUR EXTERNE (VLC, TV) ---
+    // Fichier d'origine relayé par Animflix (/stream). VLC n'a pas notre cookie de session : le lien porte
+    // le jeton de lecture du compte (12 h, valable uniquement pour les flux).
+    let vlcTarget = null; // { magnet, fileIndex } de l'épisode affiché
+
+    function externalStreamUrl(magnet, fileIndex, token, base = window.location.origin) {
+        return `${base}/stream?magnet=${encodeURIComponent(magnet)}&fileIndex=${encodeURIComponent(fileIndex || 1)}&mt=${encodeURIComponent(token)}`;
+    }
+
+    // Lien de l'épisode affiché, ou null (avec un message) sans compte ou si le jeton n'est pas encore prêt
+    function currentVlcUrlOrNotify() {
+        const token = vlcTarget ? cachedMediaToken() : null;
+        if (token) return externalStreamUrl(vlcTarget.magnet, vlcTarget.fileIndex, token);
+        if (!currentAnimflixUser) {
+            showToast("👤 Connectez-vous à votre compte Animflix pour ouvrir l'épisode dans VLC.");
+        } else {
+            showToast('⏳ Lien VLC en préparation, réessayez dans un instant');
+            refreshVlcHrefs();
         }
-        const detailCopyVlcBtn = document.getElementById('detailCopyVlcBtn');
-        if (detailCopyVlcBtn) {
-            detailCopyVlcBtn.onclick = (e) => {
-                if (e) e.preventDefault();
-                copyVlcLink(vlcUrl);
+        return null;
+    }
+
+    async function refreshVlcHrefs() {
+        const target = vlcTarget;
+        const token = await ensureMediaToken();
+        if (!target || target !== vlcTarget) return; // autre épisode ouvert entre-temps
+        const href = token ? externalStreamUrl(target.magnet, target.fileIndex, token) : '#';
+        for (const id of ['detailVlcBtn', 'vlcLink']) {
+            const link = document.getElementById(id);
+            if (link) link.href = href;
+        }
+    }
+
+    function updateVlcLinks(magnet, fileIndex) {
+        vlcTarget = { magnet, fileIndex };
+        for (const id of ['detailVlcBtn', 'vlcLink']) {
+            const link = document.getElementById(id);
+            if (!link) continue;
+            link.href = '#';
+            link.onclick = (e) => {
+                const url = currentVlcUrlOrNotify();
+                if (!url) {
+                    e?.preventDefault();
+                    return;
+                }
+                link.href = url; // jeton renouvelé si la page est ouverte depuis longtemps
+                openInVlc(url);
             };
         }
-        const vlcLink = document.getElementById('vlcLink');
-        if (vlcLink) {
-            vlcLink.href = vlcUrl;
-            vlcLink.onclick = () => openInVlc(vlcUrl);
-        }
-        const playerCopyVlcBtn = document.getElementById('playerCopyVlcBtn');
-        if (playerCopyVlcBtn) {
-            playerCopyVlcBtn.onclick = (e) => {
-                if (e) e.preventDefault();
-                copyVlcLink(vlcUrl);
+        for (const id of ['detailCopyVlcBtn', 'playerCopyVlcBtn']) {
+            const btn = document.getElementById(id);
+            if (!btn) continue;
+            btn.onclick = (e) => {
+                e?.preventDefault();
+                const url = currentVlcUrlOrNotify();
+                if (url) copyVlcLink(url);
             };
         }
+        refreshVlcHrefs();
     }
 
     // Chargement de la liste des épisodes si le torrent contient plusieurs vidéos (Packs / Batches)
@@ -88,13 +122,12 @@
                         currentActiveFileIndex = f.id;
                         currentStreamOffset = 0;
                         setCurrentEpisode(f.episode);
-                        const newVlcUrl = "http://" + TORR_HOST + ":8090/stream?link=" + encodeURIComponent(anime.lienMagnet) + "&index=" + f.id + "&play";
-                        updateVlcLinks(newVlcUrl);
+                        updateVlcLinks(anime.lienMagnet, f.id);
                         showToast(`🎬 Lecture : ${f.label}`);
                         if (typeof checkAndShowResumeBanner === 'function') {
                             checkAndShowResumeBanner(anime.lienMagnet, f.id, anime);
                         }
-                        startStreamingInPlayer(anime.lienMagnet, anime.titre, newVlcUrl, f.id, 0);
+                        startStreamingInPlayer(anime.lienMagnet, anime.titre, f.id, 0);
                         if (typeof AppRouter !== 'undefined') AppRouter.sync(AppRouter.watchPath(anime.lienMagnet, f.id), { replace: true });
                     };
                     packList.appendChild(btn);
@@ -103,12 +136,11 @@
                 // Si le fichier retenu n'est pas celui déjà lancé, basculer immédiatement le lecteur dessus
                 if (selectedFile.id !== initialIndex) {
                     if (typeof AppRouter !== 'undefined') AppRouter.sync(AppRouter.watchPath(anime.lienMagnet, selectedFile.id), { replace: true });
-                    const matchedVlcUrl = "http://" + TORR_HOST + ":8090/stream?link=" + encodeURIComponent(anime.lienMagnet) + "&index=" + selectedFile.id + "&play";
-                    updateVlcLinks(matchedVlcUrl);
+                    updateVlcLinks(anime.lienMagnet, selectedFile.id);
                     if (typeof checkAndShowResumeBanner === 'function') {
                         checkAndShowResumeBanner(anime.lienMagnet, selectedFile.id, anime);
                     }
-                    startStreamingInPlayer(anime.lienMagnet, anime.titre, matchedVlcUrl, selectedFile.id, 0);
+                    startStreamingInPlayer(anime.lienMagnet, anime.titre, selectedFile.id, 0);
                 } else if (selectedFile.episode && selectedFile.episode !== targetEp) {
                     // Déjà lancé avec un numéro supposé : AniSkip et la reprise dépendent du bon épisode
                     if (typeof checkAniSkipForCurrentEpisode === 'function') checkAniSkipForCurrentEpisode();
@@ -177,8 +209,7 @@
         };
 
         // Configuration initiale des liens VLC et Magnet
-        const vlcUrl = "http://" + TORR_HOST + ":8090/stream?link=" + encodeURIComponent(anime.lienMagnet) + "&index=" + currentActiveFileIndex + "&play";
-        updateVlcLinks(vlcUrl);
+        updateVlcLinks(anime.lienMagnet, currentActiveFileIndex);
 
         const detailMagnetBtn = document.getElementById('detailMagnetBtn');
         if (detailMagnetBtn) {
@@ -220,7 +251,7 @@
         }
 
         // Lancement immédiat de la vidéo
-        startStreamingInPlayer(anime.lienMagnet, anime.titre, vlcUrl, currentActiveFileIndex, initialSeek);
+        startStreamingInPlayer(anime.lienMagnet, anime.titre, currentActiveFileIndex, initialSeek);
 
         // Analyse des fichiers du pack en arrière-plan pour afficher les épisodes disponibles
         loadPackEpisodes(anime);
@@ -365,8 +396,7 @@
         const newMode = document.getElementById('detailStreamMode').value;
         setSessionStreamMode(newMode);
         const curPos = Math.round(getPlaybackPosition());
-        const vlcUrl = "http://" + TORR_HOST + ":8090/stream?link=" + encodeURIComponent(currentAnimeItem.lienMagnet) + "&index=" + currentActiveFileIndex + "&play";
-        startStreamingInPlayer(currentAnimeItem.lienMagnet, currentAnimeItem.titre, vlcUrl, currentActiveFileIndex, curPos);
+        startStreamingInPlayer(currentAnimeItem.lienMagnet, currentAnimeItem.titre, currentActiveFileIndex, curPos);
         const modeLabel = newMode === 'direct' ? '⚡ Direct (0% CPU)' : (newMode === 'hls' ? '📡 HLS Adaptatif (.m3u8)' : '🔄 Transcodage H.264');
         showToast("Mode de lecture mis à jour : " + modeLabel);
     }
